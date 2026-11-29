@@ -6,7 +6,7 @@ script=$(realpath "$1") sample=$(realpath "$2")
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export HOME="$work/home"; mkdir -p "$HOME/.claude"   # no ~/.claude/world-clock unless a test writes one
-unset CC_WORLD_CLOCK CLAUDE_AUTOCOMPACT_PCT_OVERRIDE
+unset CC_WORLD_CLOCK CLAUDE_AUTOCOMPACT_PCT_OVERRIDE CLAUDE_CODE_AUTO_COMPACT_WINDOW
 pass=0 fail=0
 has() { if [[ "$2" == *"$3"* ]]; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1: got [$2] want [$3]"; fail=$((fail+1)); fi; }
 hasnt() { if [[ "$2" != *"$3"* ]]; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1: got [$2]"; fail=$((fail+1)); fi; }
@@ -26,15 +26,41 @@ out=$(sample_with 'del(.context_window.current_usage) | .context_window.remainin
 has "imminent marker when at most 3% usable is left" "$out" "48% used·compact@50%!"
 
 out=$(render < "$sample")
-has "without the override the observed 16.5% buffer applies" "$out" "compact@84%"
+has "without a window or override, compaction is about 33K tokens below a 200K window" "$out" "compact@84%"
+
+# The auto-compact window: compaction about 33K tokens below the smaller of the window and the
+# model's context window; the window is at least 100K and accepts k/M suffixes
+one_m=$(sample_with '.context_window.context_window_size = 1000000')
+out=$(render <<< "$one_m")
+has "a native 1M window compacts at about 967K" "$out" "compact@97%"
+out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 render <<< "$one_m")
+has "a 200K window on a 1M model compacts at about 167K" "$out" "compact@17%"
+hasnt "no imminent marker with half the window free" "$out" "compact@17%!"
+has "free space counts against the window, not the 1M context" "$out" $'\e[0;32mctx:'
+out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=500k render <<< "$one_m")
+has "a k suffix reads as thousands" "$out" "compact@47%"
+out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=1M render <<< "$one_m")
+has "an M suffix reads as millions" "$out" "compact@97%"
+out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=2000000 render <<< "$one_m")
+has "a window above the model's context is capped" "$out" "compact@97%"
+out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=50000 render <<< "$one_m")
+has "a window below 100K is raised to the 100K minimum" "$out" "compact@7%"
+out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50 render <<< "$one_m")
+has "the override is a share of the window, so the pair compacts at 100K" "$out" "compact@10%"
+out=$(CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=0 render < "$sample")
+has "an override outside the documented 1-100 is ignored" "$out" "compact@84%"
 
 # Values reach awk only as data: a hostile value must never run, and is treated as absent.
 # The payloads have no spaces, so they cannot be broken up by a whitespace split before awk sees them
 marker="$work/pwned-env"
 out=$(CLAUDE_AUTOCOMPACT_PCT_OVERRIDE="0;system(\"id>$marker\")" render < "$sample")
 no_file "a hostile CLAUDE_AUTOCOMPACT_PCT_OVERRIDE never runs" "$marker"
-marker="$work/pwned-json"
 has "a non-numeric override falls back to the default buffer" "$out" "compact@84%"
+marker="$work/pwned-window"
+out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW="0;system(\"id>$marker\")" render < "$sample")
+no_file "a hostile CLAUDE_CODE_AUTO_COMPACT_WINDOW never runs" "$marker"
+has "a non-numeric window is ignored" "$out" "compact@84%"
+marker="$work/pwned-json"
 out=$(sample_with "del(.context_window.current_usage) | .context_window.remaining_percentage = \"1;system(\\\"id>$marker\\\")\"" \
     | render)
 no_file "a hostile remaining_percentage never runs" "$marker"
