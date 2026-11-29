@@ -63,12 +63,9 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 
 - Delegate discovery, audits and long ops to subagents; durable facts go in the plan or memory.
 - **Enforce compaction:** the model cannot trigger `/compact`. Set
-  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` (tokens, minimum 100000, capped at the model's window)
-  and `BASH_MAX_OUTPUT_LENGTH` (e.g. 15000) in user-level settings `env`. Native-1M models (Fable,
-  Sonnet 5+, Haiku 5.5, Opus 4.7+) otherwise compact at about 967K. Do NOT add
-  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50`: it is a percentage of that window, so the pair compacts at
-  100K. See [env vars](https://code.claude.com/docs/en/env-vars),
-  [model config](https://code.claude.com/docs/en/model-config).
+  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=<pct>` (50 for long PR/CI loops; it can only lower the threshold
+  and applies to main + subagents) and `BASH_MAX_OUTPUT_LENGTH` (e.g. 15000) in user-level settings
+  `env`. See [env vars](https://code.claude.com/docs/en/env-vars).
 - Headless runs: send `/compact [instructions]` as prompt input. A "what to preserve" section in
   CLAUDE.md shapes the summary (re-read from disk; path-scoped rules are not). Re-onboard with a
   `SessionStart` hook, matcher `compact` (stdout becomes context, 10,000-character cap): print a
