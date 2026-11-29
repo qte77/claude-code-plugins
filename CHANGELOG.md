@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **unattended-execution rule** (workspace-setup 1.9.5, workspace-sandbox 1.7.5): reverted the
+  compaction guidance from 1.9.4/1.7.4 to `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50`. Setting
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` alongside the existing 50% override compacted at about
+  100K and thrashed (ai-agents-research#1159, reverted in #1161).
+
 ### Changed
 
 - **unattended-execution rule** (workspace-setup 1.9.4, workspace-sandbox 1.7.4): trimmed from 10.3 KB to
