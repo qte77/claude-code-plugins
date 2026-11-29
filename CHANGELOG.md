@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **unattended-execution rule** (workspace-setup 1.9.4, workspace-sandbox 1.7.4): trimmed from 10.3 KB to
+  5.9 KB, as the rule loads on every request. The UI e2e section moved to the path-scoped
+  `unattended-execution-ui.md`. Compaction guidance now sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`
+  and warns against combining it with `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50` (compacts at 100K). The
+  settings templates still set the 50% override; follow-up.
+
 ### Added
 
 - **design-to-pages** (0.1.0, new plugin, draft; renamed from `pages-ops` before its first release, since it will grow into the whole Claude Design to Cloudflare Pages pipeline, see #236): skill `syncing-design-snapshot` syncs a Claude Design page
