@@ -63,9 +63,11 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 
 - Delegate discovery, audits and long ops to subagents; durable facts go in the plan or memory.
 - **Enforce compaction:** the model cannot trigger `/compact`. Set
-  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=<pct>` (50 for long PR/CI loops; it can only lower the threshold
-  and applies to main + subagents) and `BASH_MAX_OUTPUT_LENGTH` (e.g. 15000) in user-level settings
-  `env`. See [env vars](https://code.claude.com/docs/en/env-vars).
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` (tokens, minimum 100000, capped at the model's window)
+  and `BASH_MAX_OUTPUT_LENGTH` (e.g. 15000) in user-level settings `env`. Never also set
+  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`: it is a percentage of that window, so the pair compacts at about
+  100K and thrashes. Removing a variable doesn't unset it in a running session; restart. See
+  [env vars](https://code.claude.com/docs/en/env-vars).
 - Headless runs: send `/compact [instructions]` as prompt input. A "what to preserve" section in
   CLAUDE.md shapes the summary (re-read from disk; path-scoped rules are not). Re-onboard with a
   `SessionStart` hook, matcher `compact` (stdout becomes context, 10,000-character cap): print a
