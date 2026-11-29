@@ -74,6 +74,7 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
   `SessionStart` hook, matcher `compact` (stdout becomes context, 10,000-character cap): print a
   pointer to the plan Status and standing rules ([hooks](https://code.claude.com/docs/en/hooks)).
   `PreCompact` may archive/block, never trigger or rewrite.
+- Redirect verbose command output to files; read back only the relevant slice.
 - **Wait, don't poll:** use completion notifications or a Monitor until-loop, no `sleep N; <cmd>`
   chains or hand re-reads. Background agents write results to a file; report them promptly.
 - **Batch branch updates:** sweeping sibling PRs on a strict-status repo, merge serially, updating
