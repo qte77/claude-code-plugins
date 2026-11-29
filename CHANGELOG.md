@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **statusline `compact@`** (workspace-setup 1.9.7, workspace-sandbox 1.7.7): now follows
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (k/M suffixes, 100K minimum, capped at the model's window) and
+  puts compaction about 33K tokens below the window, instead of a fixed 16.5% of the model's
+  window. With a 200K window on a 1M model it showed `compact@84%`; it now shows `compact@17%`.
+  The 33K figure is observed (about 167K with a 200K window on Claude Code 2.1.332, and the
+  documented 967K on a native 1M window); the docs state no default buffer. Free space for the
+  colours and `!` is counted against the window.
 - **Compaction settings** (workspace-setup 1.9.6, workspace-sandbox 1.7.6): the settings templates,
   this repo's settings, both READMEs and the unattended-execution rule now set
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` and no longer set `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`. The
