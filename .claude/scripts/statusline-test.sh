@@ -47,6 +47,8 @@ out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=50000 render <<< "$one_m")
 has "a window below 100K is raised to the 100K minimum" "$out" "compact@7%"
 out=$(CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000 CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50 render <<< "$one_m")
 has "the override is a share of the window, so the pair compacts at 100K" "$out" "compact@10%"
+out=$(CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=0 render < "$sample")
+has "an override outside the documented 1-100 is ignored" "$out" "compact@84%"
 
 # Values reach awk only as data: a hostile value must never run, and is treated as absent.
 # The payloads have no spaces, so they cannot be broken up by a whitespace split before awk sees them

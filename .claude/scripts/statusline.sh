@@ -123,8 +123,8 @@ if is_num "$w"; then
     window=$(awk -v w="$w" -v m="$mult" -v c="$ctx_size" 'BEGIN {w *= m; if (w < 100000) w = 100000; if (w > c) w = c; print w}')
 fi
 trigger=$(awk -v w="$window" -v b="$COMPACT_BUFFER_TOKENS" 'BEGIN {print w - b}')
-# CLAUDE_AUTOCOMPACT_PCT_OVERRIDE is a share of the window and can only lower the trigger
-if is_num "$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"; then
+# CLAUDE_AUTOCOMPACT_PCT_OVERRIDE (1-100) is a share of the window and can only lower the trigger
+if is_num "$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" && at_most 1 "$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"; then
     trigger=$(awk -v w="$window" -v p="$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" -v t="$trigger" 'BEGIN {o = w * p / 100; print (o < t ? o : t)}')
 fi
 
