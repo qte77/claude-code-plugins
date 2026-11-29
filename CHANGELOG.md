@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Compaction settings** (workspace-setup 1.9.6, workspace-sandbox 1.7.6): the settings templates,
+  this repo's settings, both READMEs and the unattended-execution rule now set
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` and no longer set `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`. The
+  1.9.5/1.7.5 revert put the percentage back; with a window set at user level it stacked to about
+  100K again. One knob, never both. Supersedes the entry below.
 - **unattended-execution rule** (workspace-setup 1.9.5, workspace-sandbox 1.7.5): reverted the
   compaction guidance from 1.9.4/1.7.4 to `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50`. Setting
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` alongside the existing 50% override compacted at about
