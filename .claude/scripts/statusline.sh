@@ -1,6 +1,8 @@
 #!/bin/bash
 # Status line: the share of the context window in use and the share at which automatic
-# compaction fires (for example "46% used·compact@50%"), read from CLAUDE_AUTOCOMPACT_PCT_OVERRIDE.
+# compaction fires (for example "6% used·compact@17%"), from CLAUDE_CODE_AUTO_COMPACT_WINDOW and
+# CLAUDE_AUTOCOMPACT_PCT_OVERRIDE. A window set by /autocompact, --autocompact or the
+# autoCompactWindow setting is not visible here, so compact@ assumes the model's full window then.
 #
 # World clock (opt-in)
 # --------------------
@@ -68,7 +70,7 @@ input=$(cat)
 # directory name cannot shift them; an empty or null field becomes "-" (consecutive tabs would
 # collapse), and control characters inside a value, a tab included, become a space.
 IFS=$'\t' read -r cwd agent model version cost duration lines_added lines_removed \
-    tokens_in tokens_out remaining_pct exc_context <<< "$(echo "$input" | jq -r '[
+    tokens_in tokens_out remaining_pct exc_context ctx_size used_tokens <<< "$(echo "$input" | jq -r '[
     .workspace.current_dir,
     (.agent.type // "main"),
     .model.id,
@@ -89,7 +91,12 @@ IFS=$'\t' read -r cwd agent model version cost duration lines_added lines_remove
     else
         .context_window.remaining_percentage // 100
     end | tostring),
-    (.exceeds_200k_tokens // false | tostring)
+    (.exceeds_200k_tokens // false | tostring),
+    (.context_window.context_window_size // 200000 | tostring),
+    (if .context_window.current_usage.input_tokens then
+        (.context_window.current_usage.input_tokens // 0) + (.context_window.current_usage.cache_creation_input_tokens // 0)
+        + (.context_window.current_usage.cache_read_input_tokens // 0) | tostring
+    else "" end)
 ] | map(if . == null or . == "" then "-" else (tostring | gsub("[[:cntrl:]]"; " ")) end) | join("\t")')"
 
 # Values from stdin and from the environment reach awk only as data (-v), after this check.
@@ -97,25 +104,35 @@ IFS=$'\t' read -r cwd agent model version cost duration lines_added lines_remove
 is_num() { [[ $1 =~ ^-?[0-9]+([.][0-9]+)?$ ]]; }
 is_num "$remaining_pct" || remaining_pct=100
 at_most() { [ "$(awk -v a="$1" -v b="$2" 'BEGIN {print (a <= b)}')" -eq 1 ]; }
+is_num "$ctx_size" && ! at_most "$ctx_size" 0 || ctx_size=200000
+is_num "$used_tokens" || used_tokens=$(awk -v r="$remaining_pct" -v c="$ctx_size" 'BEGIN {print (100 - r) * c / 100}')
 
 lines_changed="+${lines_added}/-${lines_removed}"
 tokens="${tokens_in}/${tokens_out}"
 
-# Subtract autocompact buffer to get TRUE usable space
-# Priority: env var > observed default (16.5%)
+# Where compaction fires, in tokens. The docs state no default buffer; observed on Claude Code
+# 2.1.332, compaction runs about 33K tokens below the window (about 167K with a 200K window), which
+# matches the documented "about 967K tokens" on a native 1M window.
+COMPACT_BUFFER_TOKENS=33000
+# The window: CLAUDE_CODE_AUTO_COMPACT_WINDOW in tokens (k/M suffixes allowed), at least 100K,
+# capped at the model's context window; unset means the model's context window.
+window=$ctx_size
+w=$CLAUDE_CODE_AUTO_COMPACT_WINDOW mult=1
+case $w in *[kK]) w=${w%?} mult=1000 ;; *[mM]) w=${w%?} mult=1000000 ;; esac
+if is_num "$w"; then
+    window=$(awk -v w="$w" -v m="$mult" -v c="$ctx_size" 'BEGIN {w *= m; if (w < 100000) w = 100000; if (w > c) w = c; print w}')
+fi
+trigger=$(awk -v w="$window" -v b="$COMPACT_BUFFER_TOKENS" 'BEGIN {print w - b}')
+# CLAUDE_AUTOCOMPACT_PCT_OVERRIDE is a share of the window and can only lower the trigger
 if is_num "$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE"; then
-    AUTOCOMPACT_BUFFER_PCT=$(awk -v o="$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" 'BEGIN {print 100 - o}')
-else
-    # Docs claim CLAUDE_AUTOCOMPACT_PCT_OVERRIDE default is 95% (5% buffer),
-    # but /context shows 16.5% buffer and compaction triggers at ~78-85% (issues #18264, #18241).
-    # FIXME: Using observed 16.5% until Claude Code fixes the discrepancy.
-    AUTOCOMPACT_BUFFER_PCT=16.5
+    trigger=$(awk -v w="$window" -v p="$CLAUDE_AUTOCOMPACT_PCT_OVERRIDE" -v t="$trigger" 'BEGIN {o = w * p / 100; print (o < t ? o : t)}')
 fi
 
-true_free_pct=$(awk -v r="$remaining_pct" -v b="$AUTOCOMPACT_BUFFER_PCT" 'BEGIN {print r - b}')
-# Clarity: show window-used % and the window-used % at which autocompact fires (= 100 - buffer).
+# Shares of the model's context window, as Claude Code reports them. Free space is counted against
+# the window, so the colour thresholds below mean the same with a 200K window on a 1M model.
 used_pct=$(awk -v r="$remaining_pct" 'BEGIN {printf "%.0f", 100 - r}')
-compact_at=$(awk -v b="$AUTOCOMPACT_BUFFER_PCT" 'BEGIN {printf "%.0f", 100 - b}')
+compact_at=$(awk -v t="$trigger" -v c="$ctx_size" 'BEGIN {printf "%.0f", t * 100 / c}')
+true_free_pct=$(awk -v t="$trigger" -v u="$used_tokens" -v w="$window" 'BEGIN {print (t - u) * 100 / w}')
 if at_most "$true_free_pct" 3; then imminent="!"; else imminent=""; fi
 ctx_label="${used_pct}% used·compact@${compact_at}%${imminent}"
 
