@@ -41,6 +41,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **provenance-first rule**: `.claude/rules/provenance-first.md`, for products that show figures or
+  facts from outside sources. A model never produces the figure itself (a source or no answer), every
+  shown fact carries its source link, check date and terms, and kinds the source keeps apart are never
+  blended. No plugin deploys it; like the other estate rules it is consumed by symlinking it into
+  `~/.claude/rules/`.
 - **design-to-pages** (0.1.0, new plugin, draft; renamed from `pages-ops` before its first release, since it will grow into the whole Claude Design to Cloudflare Pages pipeline, see #236): skill `syncing-design-snapshot` syncs a Claude Design page
   template into a repo's static-site snapshot and re-applies the repo's own patches. Each patch reads
   `applied`, `carried` or `FAIL`; any `FAIL` writes nothing; a deletion patch can carry a guard phrase.
