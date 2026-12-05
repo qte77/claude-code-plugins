@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **sync_governance**: restored Makefile loop continuations so `make sync` copies both governance
+  templates instead of failing with an incomplete `for` loop.
 - **statusline `compact@`** (workspace-setup 1.9.7, workspace-sandbox 1.7.7): now follows
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (k/M suffixes, 100K minimum, capped at the model's window) and
   puts compaction about 33K tokens below the window, instead of a fixed 16.5% of the model's
@@ -32,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **governance CONTRIBUTING template** (workspace-setup 1.9.8, workspace-sandbox 1.7.8,
+  docs-governance 1.6.6): the AGENTS.md hierarchy row no longer claims that `CLAUDE.md` loads the
+  same instructions, matching the AGENTS.md-only canon (#327).
 - Re-pinned the qte77/.github reusable workflows (`bump-version.yml`, `publish-release.yml`, `tag-release.yml`) from v0.1.2 to the v0.1.3 tag commit: the bump stops when the base branch moved after its checkout (qte77/.github#82); Release notes drop a trailing `---` separator (qte77/.github#84)
 - **unattended-execution rule** (workspace-setup 1.9.4, workspace-sandbox 1.7.4): trimmed from 10.3 KB to
   5.9 KB, as the rule loads on every request. The UI e2e section moved to the path-scoped
