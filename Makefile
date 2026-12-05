@@ -79,9 +79,9 @@ sync_canon:  ## Regenerate docs-governance README + CONTRIBUTING templates from 
 	echo "Synced $(DG_README) and $(DG_CONTRIBUTING) from the qte77 canon."
 
 sync_governance:  ## Mirror docs-governance templates into the workspace-setup + workspace-sandbox deploy sets
-	for p in workspace-setup workspace-sandbox; do
-		cp $(DG_README) plugins/$$p/governance/README.md
-		cp plugins/docs-governance/templates/CONTRIBUTING.md plugins/$$p/governance/CONTRIBUTING.md
+	for p in workspace-setup workspace-sandbox; do \
+		cp $(DG_README) plugins/$$p/governance/README.md; \
+		cp plugins/docs-governance/templates/CONTRIBUTING.md plugins/$$p/governance/CONTRIBUTING.md; \
 	done
 
 check_sync:  ## Verify all copies are in sync with .claude/ SoT
