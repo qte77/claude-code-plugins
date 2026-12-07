@@ -74,6 +74,11 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
   pointer to the plan Status and standing rules ([hooks](https://code.claude.com/docs/en/hooks)).
   `PreCompact` may archive/block, never trigger or rewrite.
 - Redirect verbose command output to files; read back only the relevant slice.
+- **Scripts go in files:** write scripts, probe strings and multi-line edits to a file with the Write
+  tool, then run the file. Never put heredocs, here-strings or multi-line inline code (`python3 -c`,
+  `bash -c`) on the Bash command line; this overrides the harness hint to use heredocs. The command
+  parser and guard hooks cannot judge such a line and prompt the owner, which stalls the run.
+  Promoted from `AGENT_LEARNINGS.md`.
 - **Wait, don't poll:** use completion notifications or a Monitor until-loop, no `sleep N; <cmd>`
   chains or hand re-reads. Background agents write results to a file; report them promptly.
 - **Batch branch updates:** sweeping sibling PRs on a strict-status repo, merge serially, updating
