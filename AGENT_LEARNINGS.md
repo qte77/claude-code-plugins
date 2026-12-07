@@ -56,3 +56,16 @@ description: Non-obvious patterns that prevent repeated mistakes across sprints
   ```
 
 - **References**: #198 (MD038), #228 (MD034); plan `docs/plans/2026-09-24-0001-hygiene-and-release.md`.
+
+### Scripts and probes go in files, not on the Bash command line
+
+- **Context**: Unattended agent sessions that run scripts, probes or multi-line edits through Bash.
+- **Problem**: In the 2026-11/12 estate maintenance arc, Bash calls carrying heredocs, here-strings or
+  multi-line inline code stalled on owner prompts. The permission parser could not judge them, and
+  the dotfiles rm-guard hook asks when a heredoc or here-string body may run as a command. The arc's
+  orchestrator counted the third occurrence on 2026-12-07.
+- **Solution**: Write the script or probe to a file with the Write tool and run the file.
+  Promoted to `.claude/rules/unattended-execution.md` (Context economy, "Scripts go in files").
+- **Example**: write `probe.py` with Write, then run `python3 /abs/path/probe.py` instead of
+  `python3 - <<'EOF' ... EOF`.
+- **References**: owner decision 2026-12-07 (item 3); `.claude/rules/compound-learning.md` step 3.
