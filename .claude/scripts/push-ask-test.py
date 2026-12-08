@@ -6,10 +6,14 @@ Usage: python3 .claude/scripts/push-ask-test.py [template.json ...] (default: bo
 This models Claude Code's Bash rule matching; it is not the real matcher. Each rule is matched under two readings of
 a `*`, and every row must give the same verdict under both. Sources (code.claude.com/docs/en/permissions, Wildcard
 patterns, read 2026-12-08):
-- "A `*` can go anywhere in the rule" and "matches any text, including spaces". Whether a `*` in the middle of a
+- A `*` "matches any text, including spaces" and "can go anywhere in the rule". Whether a `*` in the middle of a
   rule matches empty text is not stated. Reading "loose" lets it; reading "strict" does not.
-- A `*` at the very end "stands in for whatever text is in its place"; both readings let it match empty text
-  (assumed, as in shell globs; not stated for a `*` with no space before it).
+- A `*` at the very end with no space before it matches empty text in both readings. The docs do not state this;
+  a check against the real matcher on 2026-12-08 (headless Claude Code, these rules) showed `git push --force`,
+  `git push origin feat/x --force` and `git push origin :main` asked, each matched only through a final `*`.
+- Redirections are removed and pipelines are split before matching. The docs state the splitting; the same check
+  showed `git push 2>&1`, `git push origin main >/dev/null` and `git push -u origin HEAD 2>&1 | tail -3` asked while
+  `git push -u origin feat/x 2>&1` ran. This script does the same with simple text rules.
 - "A `*` at the end, with a space before it, also matches the bare command", but only "when the trailing `*` is the
   rule's only wildcard". Both readings follow this.
 - "The `:*` suffix is an equivalent way to write a trailing wildcard". It is only recognised at the end, so a rule
@@ -37,6 +41,31 @@ ASK = [
     "git push origin HEAD",
     "git push -u origin HEAD",
     "git push HEAD",
+    # ... with options after HEAD or after the remote
+    "git push origin HEAD --tags",
+    "git push -u origin HEAD --no-verify",
+    "git push origin HEAD -u",
+    "git push HEAD --tags",
+    "git push origin --follow-tags",
+    "git push origin -q",
+    # ... with a redirect or a pipe after it
+    "git push 2>&1",
+    "git push origin 2>&1",
+    "git push -u origin HEAD 2>&1 | tail -3",
+    "git push origin main 2>&1",
+    "git push origin main >/dev/null",
+    # A branch named through a substitution, a variable or quotes asks, feature branches included (intended)
+    'git push -u origin "$(git branch --show-current)"',
+    "git push origin $(git rev-parse --abbrev-ref HEAD)",
+    "git push origin `git branch --show-current`",
+    'git push origin "$BRANCH"',
+    "git push origin $BRANCH",
+    'git push origin "main"',
+    "git push origin 'main'",
+    'git push origin "+feat/x"',
+    'git push origin "feat/x"',
+    # An option between the remote and the branch asks too (intended)
+    "git push origin -u feat/x",
     # The default branch by name
     "git push origin main",
     "git push origin master",
@@ -67,7 +96,18 @@ ASK = [
     "git push --mirror origin",
     "git push --all",
     "git push --all origin",
+    "git push -f",
+    "git push --prune",
+    "git push origin feat/x -uf",
+    "git push origin feat/x --mirror",
+    "git push origin feat/x --all",
+    "git push origin feat/x --delete",
+    "git push origin feat/x -d",
     # Global options before the subcommand, which `Bash(git push *)` does not match
+    "git -C /tmp/r push",
+    "git -c push.default=current push",
+    "git --git-dir=/tmp/r/.git push",
+    "git --work-tree=/tmp/r push",
     "git -C /tmp/r push origin feat/x",
     "git -c push.default=current push origin feat/x",
     "git --git-dir=/tmp/r/.git push origin feat/x",
@@ -85,6 +125,11 @@ PASS = [
     "git push origin feat/x --follow-tags",
     "git push --dry-run origin feat/x",
     "git push origin v1.2.3",
+    "git push origin feat/x --no-verify",
+    "git push -u origin feat/x --no-verify",
+    "git push -u origin feat/x 2>&1",
+    "git push origin feat/x 2>&1 | tail -3",
+    "git push origin HEAD:feat/x 2>&1",
     # Not a push
     "git status",
     "git -C /tmp/r log --oneline",
@@ -106,6 +151,14 @@ def matcher(rule: str, strict: bool):
     return re.compile(rx, re.DOTALL).fullmatch
 
 
+REDIRECT = re.compile(r"\s+\d*(>&\d+|>>?\s*\S+|<\s*\S+)")
+
+
+def segments(cmd: str) -> list[str]:
+    """Split a command line on pipes and list operators, then drop redirections from each part."""
+    return [REDIRECT.sub("", part).strip() for part in re.split(r"\|\|?|&&|;", cmd)]
+
+
 def push_asks(path: Path) -> list[str]:
     asks = json.loads(path.read_text(encoding="utf-8"))["permissions"]["ask"]
     return sorted(a[5:-1] for a in asks if a.startswith("Bash(git ") and "push" in a)
@@ -119,7 +172,7 @@ def main() -> int:
         for strict in (False, True):
             fns = [matcher(r, strict) for r in rules]
             for cmd, want in [(c, True) for c in ASK] + [(c, False) for c in PASS]:
-                got = any(f(cmd) for f in fns)
+                got = any(f(seg) for seg in segments(cmd) for f in fns)
                 if got != want:
                     fail += 1
                     print(
