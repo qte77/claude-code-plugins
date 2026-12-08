@@ -34,12 +34,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **settings templates, `git push` ask** (workspace-setup 1.9.9, workspace-sandbox 1.7.9): the blanket
   `Bash(git push:*)` ask is replaced by asks for the risky forms only: no refspec or `HEAD` (the current
-  branch), `main` or `master` by name, `:main`, `refs/heads/main`, force (`--force*`, `-f`, `-uf`), a `+`
-  refspec, `--delete`, `-d`, `--prune`, `--mirror`, `--all`, and `git -C`, `git -c`, `--git-dir`,
+  branch, also with options after `HEAD` or after `origin`), `main` or `master` by name, `:main`,
+  `refs/heads/main`, force (`--force*`, `-f`, `-uf`), a `+` refspec, `--delete`, `-d`, `--prune`,
+  `--mirror`, `--all`, any quoted, `$` or backtick operand, and `git -C`, `git -c`, `--git-dir`,
   `--work-tree` before `push`. A push that names a feature branch (`git push -u origin feat/x`) no longer
   matches an ask rule, so the permission mode decides; with sandbox auto-allow it runs without a prompt.
-  Server-side rulesets on the default branch are the real guard. `.claude/scripts/push-ask-test.py` checks
-  the rules against a model of the matcher in CI. The setup hooks merge only `allow`, so an existing
+  The asks are a denylist with known gaps, not a guard. The guard is server-side rulesets on the default
+  branch: planned, applied by the owner, and covering only the qte77 repos that are not forks, with 4
+  private repos excluded from the pull-request rule. `.claude/scripts/push-ask-test.py` checks the rules
+  against a model of the matcher in CI. The setup hooks merge only `allow`, so an existing
   `.claude/settings.json` keeps its old ask; only fresh deploys get the change.
 - **unattended-execution rule** (workspace-setup 1.9.8, workspace-sandbox 1.7.8): new Context
   economy bullet "Scripts go in files": scripts, probes and multi-line edits are written to a file
