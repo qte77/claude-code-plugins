@@ -42,7 +42,8 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
   issues; advance, never auto-close, multi-item trackers. A CI test asserting the contract doc
   against live source is preferred and must still pass.
 - **Progress report (concise):** shipped, next, overall % of plan, blocked/deferred (+ pre-staged).
-  Run this audit by default, unasked.
+  Every message that closes a task or milestone ends with a `Status:` block holding this report,
+  unasked.
 - A `/goal` stop condition names a state the approved path can reach (e.g. "open signed PR with
   green CI, or merged on the owner's OK, or dropped with a reason") and excludes owner-gated items.
   Every goal, loop or stop condition lists an owner pause as an exit; record the pause point in the
