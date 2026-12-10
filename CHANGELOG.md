@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **cc-meta owner commands** (cc-meta 1.20.0): `/cc-meta:go`, `/cc-meta:done`, `/cc-meta:wrap` and `/cc-meta:salvage`,
+  owner-only (`disable-model-invocation: true`) shortcuts for the most frequent session prompts:
+  proceed under the rules, close out a task, wrap up a session, salvage background tasks.
 - **provenance-first rule**: `.claude/rules/provenance-first.md`, for products that show figures or
   facts from outside sources. A model never produces the figure itself (a source or no answer), every
   shown fact carries its source link, check date and terms, and kinds the source keeps apart are never

@@ -12,6 +12,7 @@ Claude Code meta-skills for cross-project synthesis and session intelligence.
 - **persisting-bigpicture-learnings** — Persists bigpicture synthesis as dated snapshots in a learnings hub. Maintains latest pointer + append-only archive for cross-session compound learning.
 - **mining-session-patterns** — Extracts actionable patterns from session JSONL files: error-fix sequences, tool failure rates, and cost signals for compound learning.
 - **cross-checking-research** — Cross-checks a consumer repo against a research hub both ways: pulls hub concepts/sources to cite or adopt, pushes the repo's reusable findings back as ready-to-PR drafts. Drives the bundled `workflows/research-cross-check.js`.
+- **go**, **done**, **wrap**, **salvage** — owner-only commands (`disable-model-invocation: true`, so Claude never starts them): proceed under the rules; close out a task with docs, issues, open items and a `Status:` block; wrap up the session; salvage and stop this session's background tasks.
 
 ## Usage
 
