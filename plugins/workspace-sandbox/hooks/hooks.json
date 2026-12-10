@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash $CLAUDE_PLUGIN_ROOT/scripts/compact-reminder.sh",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}\"/scripts/compact-reminder.sh",
             "timeout": 5
           }
         ]
