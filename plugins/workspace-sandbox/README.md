@@ -16,6 +16,13 @@ network exfiltration protection.
 
 All files use copy-if-not-exists (won't overwrite).
 
+## Post-compaction reminder
+
+A `SessionStart` hook with matcher `compact` runs `scripts/compact-reminder.sh` once after each compaction.
+It prints a few lines: the newest `docs/plans/20*.md` to re-read, the standing rules, and the `Status:`
+block convention. It does not run on every prompt, so it adds context only when compaction may have
+dropped it.
+
 ## read-once hook
 
 PreToolUse hook that prevents redundant file re-reads within a session.

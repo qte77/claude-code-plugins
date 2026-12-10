@@ -31,6 +31,13 @@ This can't live in a plugin hook: `SessionStart` only fires once Claude Code (an
 
 Note this only covers `~/.claude` itself — `~/.claude.json` (trust/permission state per project, marketplace/onboarding flags) is a separate sibling file outside `~/.claude`, and it deliberately has **no fix here** ([decided not to build one](https://github.com/qte77/claude-code-plugins/issues/203)). Symlinking an individual live-rewritten file is a known-risky pattern — Claude Code config writes aren't verified atomic-rename-safe on every path, which silently breaks a file symlink (directory symlinks like `~/.claude` above aren't affected; see [#199](https://github.com/qte77/claude-code-plugins/issues/199) failure mode 1) — and the value (re-approving trust dialogs after a rebuild) didn't clear the bar against that risk plus this file's unresolved redaction question (it carries `oauthAccount`). The `SessionStart` hook still warns if `~/.claude.json` isn't linked, purely for visibility.
 
+## Post-compaction reminder
+
+A `SessionStart` hook with matcher `compact` runs `scripts/compact-reminder.sh` once after each compaction.
+It prints a few lines: the newest `docs/plans/20*.md` to re-read, the standing rules, and the `Status:`
+block convention. It does not run on every prompt, so it adds context only when compaction may have
+dropped it.
+
 ## read-once hook
 
 PreToolUse hook that prevents redundant file re-reads within a session.

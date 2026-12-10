@@ -72,7 +72,7 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 - Headless runs: send `/compact [instructions]` as prompt input. A "what to preserve" section in
   CLAUDE.md shapes the summary (re-read from disk; path-scoped rules are not). Re-onboard with a
   `SessionStart` hook, matcher `compact` (stdout becomes context, 10,000-character cap): print a
-  pointer to the plan Status and standing rules ([hooks](https://code.claude.com/docs/en/hooks)).
+  pointer to the plan Status and standing rules; workspace-setup and workspace-sandbox ship one ([hooks](https://code.claude.com/docs/en/hooks)).
   `PreCompact` may archive/block, never trigger or rewrite.
 - Redirect verbose command output to files; read back only the relevant slice.
 - **Scripts go in files:** write scripts, probe strings and multi-line edits to a file with the Write
