@@ -32,6 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **unattended-execution rule** (workspace-setup 1.9.9, workspace-sandbox 1.7.9): the progress
+  report now has a visible trigger: every message that closes a task or milestone ends with a
+  `Status:` block, replacing "run this audit by default, unasked".
 - **unattended-execution rule** (workspace-setup 1.9.8, workspace-sandbox 1.7.8): new Context
   economy bullet "Scripts go in files": scripts, probes and multi-line edits are written to a file
   with the Write tool and run from there, never as heredocs, here-strings or multi-line inline code
