@@ -111,6 +111,8 @@ check_sync:  ## Verify all copies are in sync with .claude/ SoT
 	@test -L plugins/workspace-setup/scripts/read-once/compact.sh || (echo "ERROR: plugins/workspace-setup/scripts/read-once/compact.sh is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/scripts/read-once/hook.sh || (echo "ERROR: plugins/workspace-sandbox/scripts/read-once/hook.sh is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/scripts/read-once/compact.sh || (echo "ERROR: plugins/workspace-sandbox/scripts/read-once/compact.sh is not a symlink" && exit 1)
+	@test -L plugins/workspace-setup/scripts/compact-reminder.sh || (echo "ERROR: plugins/workspace-setup/scripts/compact-reminder.sh is not a symlink" && exit 1)
+	@test -L plugins/workspace-sandbox/scripts/compact-reminder.sh || (echo "ERROR: plugins/workspace-sandbox/scripts/compact-reminder.sh is not a symlink" && exit 1)
 	@diff -q plugins/python-dev/skills/implementing-python/references/python-best-practices.md plugins/python-dev/skills/reviewing-code/references/python-best-practices.md
 	@diff -q plugins/rust-dev/skills/implementing-rust/references/rust-best-practices.md plugins/rust-dev/skills/reviewing-rust/references/rust-best-practices.md
 	@diff -q plugins/go-dev/skills/implementing-go/references/go-best-practices.md plugins/go-dev/skills/reviewing-go/references/go-best-practices.md

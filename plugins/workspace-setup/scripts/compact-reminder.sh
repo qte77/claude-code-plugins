@@ -1,0 +1,1 @@
+../../../.claude/scripts/compact-reminder.sh

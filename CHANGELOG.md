@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-compaction reminder** (workspace-setup 1.10.0, workspace-sandbox 1.8.0): a `SessionStart` hook with
+  matcher `compact` (`.claude/scripts/compact-reminder.sh`) points to the newest `docs/plans/` file and
+  restates the standing rules once after each compaction, instead of on every prompt.
 - **cc-meta owner commands** (cc-meta 1.20.0): `/cc-meta:go`, `/cc-meta:done`, `/cc-meta:wrap` and `/cc-meta:salvage`,
   owner-only (`disable-model-invocation: true`) shortcuts for the most frequent session prompts:
   proceed under the rules, close out a task, wrap up a session, salvage background tasks.
