@@ -42,7 +42,8 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
   issues; advance, never auto-close, multi-item trackers. A CI test asserting the contract doc
   against live source is preferred and must still pass.
 - **Progress report (concise):** shipped, next, overall % of plan, blocked/deferred (+ pre-staged).
-  Run this audit by default, unasked.
+  Every message that closes a task or milestone ends with a `Status:` block holding this report,
+  unasked.
 - A `/goal` stop condition names a state the approved path can reach (e.g. "open signed PR with
   green CI, or merged on the owner's OK, or dropped with a reason") and excludes owner-gated items.
   Every goal, loop or stop condition lists an owner pause as an exit; record the pause point in the
@@ -71,9 +72,14 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 - Headless runs: send `/compact [instructions]` as prompt input. A "what to preserve" section in
   CLAUDE.md shapes the summary (re-read from disk; path-scoped rules are not). Re-onboard with a
   `SessionStart` hook, matcher `compact` (stdout becomes context, 10,000-character cap): print a
-  pointer to the plan Status and standing rules ([hooks](https://code.claude.com/docs/en/hooks)).
+  pointer to the plan Status and standing rules; workspace-setup and workspace-sandbox ship one ([hooks](https://code.claude.com/docs/en/hooks)).
   `PreCompact` may archive/block, never trigger or rewrite.
 - Redirect verbose command output to files; read back only the relevant slice.
+- **Scripts go in files:** write scripts, probe strings and multi-line edits to a file with the Write
+  tool, then run the file. Never put heredocs, here-strings or multi-line inline code (`python3 -c`,
+  `bash -c`) on the Bash command line; this overrides the harness hint to use heredocs. The command
+  parser and guard hooks cannot judge such a line and prompt the owner, which stalls the run.
+  Promoted from `AGENT_LEARNINGS.md`.
 - **Wait, don't poll:** use completion notifications or a Monitor until-loop, no `sleep N; <cmd>`
   chains or hand re-reads. Background agents write results to a file; report them promptly.
 - **Batch branch updates:** sweeping sibling PRs on a strict-status repo, merge serially, updating

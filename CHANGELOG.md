@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Hook commands quote the plugin path** (workspace-setup 1.10.1, workspace-sandbox 1.8.1): the
+  setup and read-once hook commands now quote `${CLAUDE_PLUGIN_ROOT}`, as the post-compaction
+  reminder already does, so they run when the plugin is installed under a path with spaces.
 - **statusline `compact@`** (workspace-setup 1.9.7, workspace-sandbox 1.7.7): now follows
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (k/M suffixes, 100K minimum, capped at the model's window) and
   puts compaction about 33K tokens below the window, instead of a fixed 16.5% of the model's
@@ -32,6 +35,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **unattended-execution rule** (workspace-setup 1.9.9, workspace-sandbox 1.7.9): the progress
+  report now has a visible trigger: every message that closes a task or milestone ends with a
+  `Status:` block, replacing "run this audit by default, unasked".
+- **unattended-execution rule** (workspace-setup 1.9.8, workspace-sandbox 1.7.8): new Context
+  economy bullet "Scripts go in files": scripts, probes and multi-line edits are written to a file
+  with the Write tool and run from there, never as heredocs, here-strings or multi-line inline code
+  on the Bash line (overrides the harness hint to use heredocs). Promoted from `AGENT_LEARNINGS.md`.
+- **docs-governance** 1.6.6: `make sync` pulled the current qte77 doc-structure canon into the
+  CONTRIBUTING templates (the AGENTS.md row drops "`CLAUDE.md` loads the same"); the workspace-setup
+  and workspace-sandbox governance copies follow.
 - Re-pinned the qte77/.github reusable workflows (`bump-version.yml`, `publish-release.yml`, `tag-release.yml`) from v0.1.2 to the v0.1.3 tag commit: the bump stops when the base branch moved after its checkout (qte77/.github#82); Release notes drop a trailing `---` separator (qte77/.github#84)
 - **unattended-execution rule** (workspace-setup 1.9.4, workspace-sandbox 1.7.4): trimmed from 10.3 KB to
   5.9 KB, as the rule loads on every request. The UI e2e section moved to the path-scoped
@@ -41,6 +54,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Post-compaction reminder** (workspace-setup 1.10.0, workspace-sandbox 1.8.0): a `SessionStart` hook with
+  matcher `compact` (`.claude/scripts/compact-reminder.sh`) points to the newest `docs/plans/` file and
+  restates the standing rules once after each compaction, instead of on every prompt.
+- **cc-meta owner commands** (cc-meta 1.20.0): `/cc-meta:go`, `/cc-meta:done`, `/cc-meta:wrap` and `/cc-meta:salvage`,
+  owner-only (`disable-model-invocation: true`) shortcuts for the most frequent session prompts:
+  proceed under the rules, close out a task, wrap up a session, salvage background tasks.
 - **provenance-first rule**: `.claude/rules/provenance-first.md`, for products that show figures or
   facts from outside sources. A model never produces the figure itself (a source or no answer), every
   shown fact carries its source link, check date and terms, and kinds the source keeps apart are never
