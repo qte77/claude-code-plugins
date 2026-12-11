@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Hook commands quote the plugin path** (workspace-setup 1.10.1, workspace-sandbox 1.8.1): the
+  setup and read-once hook commands now quote `${CLAUDE_PLUGIN_ROOT}`, as the post-compaction
+  reminder already does, so they run when the plugin is installed under a path with spaces.
 - **statusline `compact@`** (workspace-setup 1.9.7, workspace-sandbox 1.7.7): now follows
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (k/M suffixes, 100K minimum, capped at the model's window) and
   puts compaction about 33K tokens below the window, instead of a fixed 16.5% of the model's
