@@ -448,6 +448,15 @@ class RunPr(unittest.TestCase):
         self.assertIn("just before the merge", text)
         self.assertEqual(api.calls, [])
 
+    def test_base_branch_changed_before_the_merge_stops(self) -> None:
+        retargeted = pr(REVIEWED)
+        retargeted["base"] = {"ref": "release"}
+        api = FakeApi([pr(REVIEWED), pr(REVIEWED), pr(REVIEWED), retargeted], dict(GREEN_BOTH), [0])
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("base branch changed", text)
+        self.assertEqual(api.calls, [])
+
     def test_refused_merge_stops(self) -> None:
         api = FakeApi([pr(REVIEWED)], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [0])
         api.merge_result = {"merged": False, "message": "Head branch was modified"}

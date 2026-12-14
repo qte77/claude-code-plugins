@@ -455,8 +455,11 @@ class Lane:
         return None
 
     def merge(self, state: State, why: str) -> bool:
-        if self.api.pr(self.n)["head"]["sha"] != self.head:
+        pr = self.api.pr(self.n)
+        if pr["head"]["sha"] != self.head:
             return self.stop("head moved just before the merge")
+        if pr["base"]["ref"] != self.base:
+            return self.stop(f"base branch changed from {self.base} to {pr['base']['ref']}; review again")
         failed, idle = jobless(state.suites)
         for warning in failed + idle:
             self.say("WARN", f"check suite {warning}")

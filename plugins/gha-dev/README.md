@@ -49,7 +49,7 @@ refusal. Per PR:
   at all it stops, so an empty set never passes.
 - On a strict branch that is behind, it updates the branch once (pinned to the reviewed head). It accepts
   the next head only if it has exactly two parents, the reviewed head and a commit already in the base; any
-  other head move stops it. A PR that could never merge (no checks expected, a truncated check list) stops
+  other head move stops it, and so does a PR retargeted to another base branch. A PR that could never merge (no checks expected, a truncated check list) stops
   before any update.
 - It merges only when every expected check is complete, no GitHub Actions check suite is still queued
   without a check-run, every check-run and status is green, each required context is a success, and the
