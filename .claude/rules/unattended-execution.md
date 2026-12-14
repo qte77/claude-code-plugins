@@ -3,36 +3,9 @@
 **Goal: long-running, hands-off sessions with minimal supervision**, across projects. UI projects
 also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 
-## Plan artifact (one per arc)
-
-- ONE file per arc: `docs/plans/YYYY-MM-DD-NNNN-slug.md` (creation date, next free 4-digit number,
-  never reused or renumbered). No separate handoff/onboarding files: merge them into the plan.
-- The plan opens with status that onboards the next session (shipped, next in order, the loop,
-  owner-gates, commands, watch-outs), then a code/file/source map (files, functions, line refs,
-  external refs) so nobody re-maps, then approach.
-- Sync plan + memory at every milestone. Close an arc by migrating the whole remainder to the next
-  plan; never strand work.
-- EXACTLY ONE remaining-work table: a row per open item with a **gate** (`agent`/`owner`/`data`) and
-  a **done-when**. Other sections say HOW, never re-list WHAT is open.
-- Strike the row in the SAME PR that ships it.
-- No orphans: every item is shipped (PR number), deferred (gate + reason) or a live row. Audit at
-  arc close.
-
-## Arc shape
-
-- **Phase A, agent-only:** front-load every agent-runnable slice; never interleave owner gates.
-  Pre-stage each gate (unapplied migration SQL, remediation scripts, dry-run reports).
-- **Phase B, ONE owner sitting:** batch all gates (migrations, DB mutations, spend).
-  - Collect the owner's decisions through the question dialog, one question per item. Each
-    question stands alone: a short summary of what is being decided and why, the recommended
-    option first, what the agent does next for each answer, no private names. Check every fact
-    in the summary at source before asking; an answer given on a wrong premise is not a decision.
-- **Phase C, activation:** agent verifies, activates gated features, runs e2e, deploys.
-- Each open decision carries a recommended default; proceed with it, the owner overrides at the
-  checkpoint.
-- Ship data-dependent features dormant behind their gate; code never waits on data.
-- List the arc's credentials/grants in the plan; the owner provisions them up front.
-- Pre-approve capped, backup-first data writes (dry-run shown) rather than gating each one.
+Plan artifact, arc shape (phases A/B/C, owner sitting) and compaction setup live in
+[unattended-execution-arc.md](unattended-execution-arc.md); it loads when a file under
+`docs/plans/` is touched.
 
 ## Per-milestone discipline (after every major milestone / merged PR)
 
@@ -67,17 +40,6 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 ## Context economy (see [context-management.md](context-management.md))
 
 - Delegate discovery, audits and long ops to subagents; durable facts go in the plan or memory.
-- **Enforce compaction:** the model cannot trigger `/compact`. Set
-  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` (tokens, minimum 100000, capped at the model's window)
-  and `BASH_MAX_OUTPUT_LENGTH` (e.g. 15000) in user-level settings `env`. Never also set
-  `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`: it is a percentage of that window, so the pair compacts at about
-  100K and thrashes. Removing a variable doesn't unset it in a running session; restart. See
-  [env vars](https://code.claude.com/docs/en/env-vars).
-- Headless runs: send `/compact [instructions]` as prompt input. A "what to preserve" section in
-  CLAUDE.md shapes the summary (re-read from disk; path-scoped rules are not). Re-onboard with a
-  `SessionStart` hook, matcher `compact` (stdout becomes context, 10,000-character cap): print a
-  pointer to the plan Status and standing rules; workspace-setup and workspace-sandbox ship one ([hooks](https://code.claude.com/docs/en/hooks)).
-  `PreCompact` may archive/block, never trigger or rewrite.
 - Redirect verbose command output to files; read back only the relevant slice.
 - **Scripts go in files:** write scripts, probe strings and multi-line edits to a file with the Write
   tool, then run the file. Never put heredocs, here-strings or multi-line inline code (`python3 -c`,

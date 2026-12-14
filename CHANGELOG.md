@@ -35,6 +35,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **unattended-execution rule split** (workspace-setup 1.11.0, workspace-sandbox 1.9.0):
+  `unattended-execution.md` keeps per-milestone discipline, quality gates and context economy;
+  plan artifact, arc shape and compaction setup move to the new `unattended-execution-arc.md`,
+  which loads only when a file under `docs/plans/` is touched. Phase B gains a fallback when no
+  dialog tool exists and points to `claim-verification.md` for checking facts. Rules deploy
+  copy-if-not-exists: a repo that already has `.claude/rules/unattended-execution.md` keeps the
+  old full text and also gets the arc file, so plan sections appear twice until the old copy is
+  deleted.
+- **claim-verification rule**: the compaction line names where to check (`git log`, the PR or
+  issue, the API).
 - **`.claude/rules/claim-verification.md`** (no plugin ships it; consumed by symlink): two new gate
   lines. Before dismissing a claim or finding, try to prove it true and say what was checked; after
   a compaction, check authorship and history at source before telling anyone.
@@ -42,7 +52,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1.8.2): `unattended-execution.md` Phase B now says how the owner sitting collects decisions: one
   question per item, each standing alone with a short summary, the recommended option first and
   the next step for each answer, facts checked at source before asking, no private names.
-
 - **unattended-execution rule** (workspace-setup 1.9.9, workspace-sandbox 1.7.9): the progress
   report now has a visible trigger: every message that closes a task or milestone ends with a
   `Status:` block, replacing "run this audit by default, unasked".

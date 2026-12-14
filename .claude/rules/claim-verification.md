@@ -15,7 +15,7 @@ body, a comment, an email, a plan row, a design doc.
 - Someone's stated position → their actual words, read now.
 - Dismissing a claim or finding → first try to prove it true, then say what you checked.
 - After a compaction → your summary is not a source; check who wrote a file, commit or comment,
-  and its history, at source before telling anyone.
+  and its history, in the system itself (`git log`, the PR or issue, the API) before telling anyone.
 
 **A claim that cannot be verified is removed, or marked unverified in the artifact itself** — not merely
 hedged in conversation.
