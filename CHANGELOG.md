@@ -201,8 +201,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **cc-meta** (1.19.0, #157): `orchestrating-parallel-workers`, which the Agent tool's native parallel
-  and background dispatch already covers. **planning** (1.1.2): `triaging-issues` no longer points
+- **Breaking, cc-meta** (1.19.0, #157, #267): the `orchestrating-parallel-workers` skill is removed.
+  Anything that invokes it by name should use the Agent tool's native parallel and background
+  dispatch, which covers the same work. **planning** (1.1.2): `triaging-issues` no longer points
   to it.
 
 ### Fixed
