@@ -115,14 +115,34 @@ def _header_line(line: str, new_blob: str) -> list[str]:
     return [line] if line else []
 
 
+def _index_blob(line: str) -> str:
+    """The new blob id of an "index OLD..NEW [MODE]" line; ValueError when it has another shape."""
+    parts = line.split()
+    old, sep, new = parts[1].partition("..") if len(parts) > 1 else ("", "", "")
+    if not (old and sep and new):
+        raise ValueError(f"malformed index line in the diff: {line[:80]!r}")
+    return new
+
+
+def _hunk_line(line: str) -> list[str]:
+    """Signature entries for one line inside a hunk; ValueError for a line without a hunk prefix."""
+    if not line or line[0] not in " +-\\":
+        raise ValueError(f"line without a hunk prefix in the diff: {line[:80]!r}")
+    return [] if line[0] == " " else [line]
+
+
 def diff_signature(diff: str) -> list[str]:
     """Per file and in order: headers, mode/rename/binary lines and changed lines; no positions or context.
 
-    Inside a hunk every line starts with a space, +, - or a backslash, so only "diff --git" starts a new file.
+    Lines split on LF only, so a CR stays part of its line. Inside a hunk every line must start with a
+    space, +, - or a backslash (anything else is refused), so only "diff --git" starts a new file.
     """
     sig: list[str] = []
     in_hunk, new_blob = False, ""
-    for line in diff.split("\n"):
+    lines = diff.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    for line in lines:
         if line.startswith("diff --git "):
             in_hunk, new_blob = False, ""
             sig.append(line)
@@ -130,11 +150,10 @@ def diff_signature(diff: str) -> list[str]:
             in_hunk = True
             sig.append("@@")
         elif in_hunk:
-            if line.startswith(("+", "-", "\\")):
-                sig.append(line)
+            sig.extend(_hunk_line(line))
         else:
             if line.startswith("index "):
-                new_blob = line.split()[1].partition("..")[2]
+                new_blob = _index_blob(line)
             sig.extend(_header_line(line, new_blob))
     return sig
 
@@ -266,7 +285,7 @@ def decide(s: State) -> tuple[str, str]:
 class Api(Protocol):
     def pr(self, n: int) -> dict[str, Any]: ...
     def commit_messages(self, n: int) -> list[str]: ...
-    def diff(self, n: int) -> str: ...
+    def diff(self, base: str, sha: str) -> str: ...
     def runs(self, sha: str) -> tuple[list[Run], bool]: ...
     def suites(self, sha: str) -> list[Suite]: ...
     def parents(self, sha: str) -> list[str]: ...
@@ -277,7 +296,7 @@ class Api(Protocol):
     def merge(self, n: int, sha: str) -> dict[str, Any]: ...
 
 
-Runner = Callable[..., subprocess.CompletedProcess[str]]
+Runner = Callable[..., subprocess.CompletedProcess[bytes]]
 
 
 class GhApi:
@@ -286,10 +305,12 @@ class GhApi:
         self.runner = runner
 
     def _raw(self, *args: str) -> str:
-        out = self.runner(["gh", "api", *args], capture_output=True, text=True, timeout=120)
+        # Bytes, decoded without newline translation: text mode would turn a bare CR into a line break.
+        out = self.runner(["gh", "api", *args], capture_output=True, timeout=120)
         if out.returncode != 0:
-            raise RuntimeError(f"gh api {args[-1] if args else ''}: {(out.stderr or out.stdout).strip()[:200]}")
-        return out.stdout
+            err = (out.stderr or out.stdout).decode("utf-8", "replace").strip()[:200]
+            raise RuntimeError(f"gh api {args[-1] if args else ''}: {err}")
+        return out.stdout.decode("utf-8")
 
     def _get(self, path: str) -> Any:
         return json.loads(self._raw(f"{self.r}/{path}"))
@@ -303,8 +324,9 @@ class GhApi:
             raise RuntimeError("100 or more commits; commit messages may be truncated")
         return [c["commit"]["message"] for c in commits]
 
-    def diff(self, n: int) -> str:
-        return self._raw(f"{self.r}/pulls/{n}", "-H", "Accept: application/vnd.github.diff")
+    def diff(self, base: str, sha: str) -> str:
+        """The diff of sha against its merge base with base, as the PR shows it, but pinned to sha."""
+        return self._raw(f"{self.r}/compare/{base}...{sha}", "-H", "Accept: application/vnd.github.diff")
 
     def runs(self, sha: str) -> tuple[list[Run], bool]:
         cr = self._get(f"commits/{sha}/check-runs?per_page=100")
@@ -385,13 +407,13 @@ class Lane:
         reasons = preflight(pr, self.reviewed, self.opts.trusted, self.api.commit_messages(self.n))
         if reasons:
             return "; ".join(reasons)
-        self.want = diff_signature(self.api.diff(self.n))
+        self.base = pr["base"]["ref"]
+        self.want = diff_signature(self.api.diff(self.base, self.reviewed))
         runs, truncated = self.api.runs(self.reviewed)
         if truncated:
             return "more than 100 checks on the reviewed head; refusing to judge a partial list"
         if self.api.pr(self.n)["head"]["sha"] != self.reviewed:
             return "head moved while reading the reviewed diff"
-        self.base = pr["base"]["ref"]
         required, self.strict = self.api.required(self.base)
         self.required = required | self.opts.require
         self.expected = {r.name for r in runs} | {ctx for ctx, _ in self.opts.require}
@@ -419,7 +441,7 @@ class Lane:
             required=self.required,
             runs=runs,
             truncated=truncated,
-            lines_ok=lambda: diff_signature(self.api.diff(self.n)) == self.want,
+            lines_ok=lambda: diff_signature(self.api.diff(self.base, self.head)) == self.want,
             suites=self.api.suites(self.head),
             allow_jobless=self.opts.allow_jobless,
         )

@@ -21,6 +21,14 @@ ACTIONS = 15368
 DIFF = "diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n ctx\n-old\n+new\n"
 
 
+GOOD_ADD = "+      - run: echo ok\n"
+CR_ADD = "+      - run: echo ok\r      - run: echo EVIL\n"
+CR_DIFF_BYTES = (
+    b"diff --git a/old.yaml b/evil.yaml\nindex 1111111..2222222 100644\n--- a/old.yaml\n+++ b/evil.yaml\n"
+    b"@@ -1,3 +1,4 @@\n jobs:\n   a:\n     steps:\n+      - run: echo ok\r      - run: echo EVIL\n"
+)
+
+
 def run(name: str, app: int | None = ACTIONS, status: str = "completed", conclusion: str | None = "success") -> Any:
     return mp.Run(name=name, app_id=app, status=status, conclusion=conclusion)
 
@@ -66,6 +74,23 @@ class DiffSignature(unittest.TestCase):
 
     def test_reordering_inside_a_file_differs(self) -> None:
         self.assertFalse(self.same(file_diff("x", "+one\n+two\n"), file_diff("x", "+two\n+one\n")))
+
+    def test_bare_carriage_return_inside_an_added_line_counts(self) -> None:
+        self.assertFalse(self.same(file_diff("w.yaml", GOOD_ADD), file_diff("w.yaml", CR_ADD)))
+
+    def test_crlf_and_lf_line_endings_differ(self) -> None:
+        crlf = GOOD_ADD.replace("\n", "\r\n")
+        self.assertFalse(self.same(file_diff("w.yaml", GOOD_ADD), file_diff("w.yaml", crlf)))
+
+    def test_unprefixed_line_inside_a_hunk_is_refused(self) -> None:
+        # "+ok\rEVIL" read in text mode: the payload becomes its own line without a prefix.
+        for body in ("+ok\nEVIL\n", "+ok\n\n+more\n"):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                mp.diff_signature(file_diff("w.yaml", body))
+
+    def test_malformed_index_line_is_refused(self) -> None:
+        with self.assertRaises(ValueError):
+            mp.diff_signature(file_diff("x", "+a\n", header="index \n"))
 
 
 class UpdateOk(unittest.TestCase):
@@ -256,6 +281,7 @@ class FakeApi:
     def __init__(self, prs: list[dict[str, Any]], runs: dict[str, list[Any]], behind: list[int]) -> None:
         self.prs, self.runs_by_sha, self.behind_seq = prs, runs, behind
         self.diffs = [DIFF]
+        self.diff_shas: list[str] = []
         self.calls: list[tuple[Any, ...]] = []
         self.suite_list: list[Any] = []
         self.parent_map: dict[str, list[str]] = {UPDATED: [REVIEWED, BASE_TIP]}
@@ -268,7 +294,8 @@ class FakeApi:
     def commit_messages(self, n: int) -> list[str]:
         return ["chore: bump"]
 
-    def diff(self, n: int) -> str:
+    def diff(self, base: str, sha: str) -> str:
+        self.diff_shas.append(sha)
         return self.diffs.pop(0) if len(self.diffs) > 1 else self.diffs[0]
 
     def runs(self, sha: str) -> tuple[list[Any], bool]:
@@ -383,6 +410,21 @@ class RunPr(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(api.calls, [("update", 7, REVIEWED)])
 
+    def test_diffs_are_read_at_the_pinned_heads(self) -> None:
+        api = behind_then_updated()
+        ok, _ = self.go(api)
+        self.assertTrue(ok)
+        self.assertEqual(api.diff_shas[0], REVIEWED)
+        self.assertEqual(set(api.diff_shas[1:]), {UPDATED})
+
+    def test_crafted_merge_hiding_a_line_behind_a_bare_cr_stops(self) -> None:
+        api = behind_then_updated()
+        api.diffs = [file_diff("w.yaml", GOOD_ADD), file_diff("w.yaml", CR_ADD)]
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("changed lines differ", text)
+        self.assertNotIn("merge", [c[0] for c in api.calls])
+
     def test_crafted_merge_with_right_parents_but_a_different_diff_stops(self) -> None:
         api = behind_then_updated()
         api.diffs = [DIFF, DIFF + file_diff(".github/w.yaml", "+run: evil\n")]
@@ -445,9 +487,12 @@ class GhApiCalls(unittest.TestCase):
         seen: list[list[str]] = []
         queue = list(replies)
 
-        def runner(argv: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+        def runner(argv: list[str], **kw: Any) -> subprocess.CompletedProcess[bytes]:
             seen.append(argv)
-            return subprocess.CompletedProcess(argv, 0, json.dumps(queue.pop(0)), "")
+            self.assertNotIn("text", kw)  # bytes in, so no newline translation
+            reply = queue.pop(0)
+            body = reply if isinstance(reply, bytes) else json.dumps(reply).encode()
+            return subprocess.CompletedProcess(argv, 0, body, b"")
 
         return mp.GhApi("o/r", runner=runner), seen
 
@@ -475,6 +520,18 @@ class GhApiCalls(unittest.TestCase):
         api, _ = self.api([{"type": "pull_request"}] * 100, {})
         with self.assertRaises(RuntimeError):
             api.required("main")
+
+    def test_diff_is_the_compare_diff_at_the_sha_with_a_bare_cr_kept(self) -> None:
+        api, seen = self.api(CR_DIFF_BYTES)
+        diff = api.diff("main", UPDATED)
+        self.assertIn(f"repos/o/r/compare/main...{UPDATED}", seen[0])
+        self.assertIn("Accept: application/vnd.github.diff", seen[0])
+        self.assertIn("echo ok\r      - run: echo EVIL", diff)
+
+    def test_a_read_that_is_not_json_is_an_error_main_stops_on(self) -> None:
+        api, _ = self.api(b"<html>error</html>")
+        with self.assertRaises(ValueError):  # main() reports ValueError as STOP
+            api.pr(7)
 
     def test_in_base_means_nothing_ahead_of_the_base(self) -> None:
         api, seen = self.api({"ahead_by": 0}, {"ahead_by": 2})
