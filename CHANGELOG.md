@@ -85,6 +85,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **gha-dev** 1.3.0: `scripts/merge-pinned.py`, the serial squash-merge lane pinned to each PR's reviewed
+  head, with unit tests. It updates a behind branch once on strict repos and accepts the new head only as a
+  merge of the reviewed head with a base commit. It judges the checks itself (required contexts by name and
+  app id, every check green, no GitHub Actions suite still queued, the diff matching the reviewed one per
+  file and in order, both diffs read as bytes at their pinned commits; a line inside a change block
+  without a hunk prefix stops it), stops when no check is expected at all, and stops on workflow runs that
+  failed before
+  any job unless
+  `--allow-jobless-failures` is given (seen on bot-opened PRs, where only CodeFactor reports and the merge
+  state is UNSTABLE). `--dry-run` decides without changing anything. The `test-check-mechanical-pr`
+  workflow now runs every `test_*.py` in `plugins/gha-dev/scripts`.
 - **Post-compaction reminder** (workspace-setup 1.10.0, workspace-sandbox 1.8.0): a `SessionStart` hook with
   matcher `compact` (`.claude/scripts/compact-reminder.sh`) points to the newest `docs/plans/` file and
   restates the standing rules once after each compaction, instead of on every prompt.
