@@ -23,6 +23,10 @@ also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 - **Phase A, agent-only:** front-load every agent-runnable slice; never interleave owner gates.
   Pre-stage each gate (unapplied migration SQL, remediation scripts, dry-run reports).
 - **Phase B, ONE owner sitting:** batch all gates (migrations, DB mutations, spend).
+  - Collect the owner's decisions through the question dialog, one question per item. Each
+    question stands alone: a short summary of what is being decided and why, the recommended
+    option first, what the agent does next for each answer, no private names. Check every fact
+    in the summary at source before asking; an answer given on a wrong premise is not a decision.
 - **Phase C, activation:** agent verifies, activates gated features, runs e2e, deploys.
 - Each open decision carries a recommended default; proceed with it, the owner overrides at the
   checkpoint.
