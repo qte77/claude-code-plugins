@@ -97,11 +97,10 @@
       "Bash(git clean:*)",
       "Bash(git push:*)",
       "Bash(git reset:*)",
-      "Bash(mv:*)",
       "Bash(mkdir:*)",
       "Bash(rm:*)",
       "Edit(.claude/**)",
-      "Edit(CLAUDE.md)",
+      "Edit(AGENTS.md)",
       "Edit(Makefile)",
       "Edit(pyproject.toml)",
       "Edit(README.md)"

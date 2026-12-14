@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Settings templates guard AGENTS.md, not CLAUDE.md, and drop the blanket `mv` ask**
+  (workspace-setup 1.12.0, workspace-sandbox 1.10.0): in `settings-base.json` and
+  `settings-sandbox.json` the `ask` entry `Edit(CLAUDE.md)` becomes `Edit(AGENTS.md)`, because the
+  estate is retiring root CLAUDE.md files in favour of AGENTS.md. `Bash(mv:*)` is removed from
+  `ask`, matching the owner's settings change. Only new copies of the templates change. The setup
+  script copies a template only when no `.claude/settings.json` exists, and otherwise merges only
+  `permissions.allow`, so existing settings files keep their current `ask` lists.
+
 ### Fixed
 
 - **Hook commands quote the plugin path** (workspace-setup 1.10.1, workspace-sandbox 1.8.1): the
