@@ -13,6 +13,9 @@ body, a comment, an email, a plan row, a design doc.
 - Vendor behaviour → the vendor's own docs, fetched now. Not memory.
 - Current state of a system → query the current state. Not an aggregate view.
 - Someone's stated position → their actual words, read now.
+- Dismissing a claim or finding → first try to prove it true, then say what you checked.
+- After a compaction → your summary is not a source; check who wrote a file, commit or comment,
+  and its history, at source before telling anyone.
 
 **A claim that cannot be verified is removed, or marked unverified in the artifact itself** — not merely
 hedged in conversation.

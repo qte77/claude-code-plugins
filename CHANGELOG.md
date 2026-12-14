@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`.claude/rules/claim-verification.md`** (no plugin ships it; consumed by symlink): two new gate
+  lines. Before dismissing a claim or finding, try to prove it true and say what was checked; after
+  a compaction, check authorship and history at source before telling anyone.
 - **Owner decisions go through the question dialog** (workspace-setup 1.10.2, workspace-sandbox
   1.8.2): `unattended-execution.md` Phase B now says how the owner sitting collects decisions: one
   question per item, each standing alone with a short summary, the recommended option first and
