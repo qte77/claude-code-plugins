@@ -2,7 +2,9 @@
 
 import importlib.util
 import io
+import json
 import pathlib
+import subprocess
 import unittest
 from typing import Any
 
@@ -13,23 +15,69 @@ _SPEC.loader.exec_module(mp)
 
 REVIEWED = "a" * 40
 UPDATED = "b" * 40
+BASE_TIP = "d" * 40
 CODEFACTOR = 25603
 ACTIONS = 15368
-DIFF = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+new\n"
+DIFF = "diff --git a/x b/x\nindex 1111111..2222222 100644\n--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n ctx\n-old\n+new\n"
 
 
 def run(name: str, app: int | None = ACTIONS, status: str = "completed", conclusion: str | None = "success") -> Any:
     return mp.Run(name=name, app_id=app, status=status, conclusion=conclusion)
 
 
-class ChangedLines(unittest.TestCase):
-    def test_keeps_changed_lines_and_drops_headers_and_context(self) -> None:
-        diff = "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n ctx\n-old\n+new\n"
-        self.assertEqual(mp.changed_lines(diff), ["+new", "-old"])
+def file_diff(path: str, body: str, header: str = "index 1111111..2222222 100644\n") -> str:
+    return f"diff --git a/{path} b/{path}\n{header}--- a/{path}\n+++ b/{path}\n@@ -1,3 +1,3 @@\n{body}"
 
-    def test_hunk_offsets_do_not_matter(self) -> None:
-        moved = DIFF.replace("@@ -1 +1 @@", "@@ -9 +9 @@")
-        self.assertEqual(mp.changed_lines(DIFF), mp.changed_lines(moved))
+
+class DiffSignature(unittest.TestCase):
+    def same(self, a: str, b: str) -> bool:
+        return bool(mp.diff_signature(a) == mp.diff_signature(b))
+
+    def test_hunk_offsets_index_lines_and_context_do_not_matter(self) -> None:
+        # After a branch update the base may have shifted lines and changed the same file elsewhere.
+        moved = DIFF.replace("@@ -1,3 +1,3 @@", "@@ -9,3 +12,3 @@ def f():").replace("1111111..", "3333333..")
+        self.assertTrue(self.same(DIFF, moved.replace(" ctx\n", " other ctx\n")))
+
+    def test_same_line_moved_to_another_file_differs(self) -> None:
+        a = file_diff("docs/a.md", "+run: x\n") + file_diff(".github/w.yaml", "+other\n")
+        b = file_diff("docs/a.md", "+other\n") + file_diff(".github/w.yaml", "+run: x\n")
+        self.assertFalse(self.same(a, b))
+
+    def test_extra_binary_file_differs(self) -> None:
+        binary = "diff --git a/i.png b/i.png\nindex 1111111..2222222 100644\nBinary files a/i.png and b/i.png differ\n"
+        self.assertFalse(self.same(DIFF, DIFF + binary))
+
+    def test_binary_content_change_differs(self) -> None:
+        binary = "diff --git a/i.png b/i.png\nindex 1111111..2222222 100644\nBinary files a/i.png and b/i.png differ\n"
+        self.assertFalse(self.same(binary, binary.replace("..2222222", "..4444444")))
+
+    def test_extra_mode_change_differs(self) -> None:
+        mode = "diff --git a/s.sh b/s.sh\nold mode 100644\nnew mode 100755\n"
+        self.assertFalse(self.same(DIFF, DIFF + mode))
+
+    def test_extra_rename_differs(self) -> None:
+        rename = "diff --git a/t.py b/conftest.py\nsimilarity index 100%\nrename from t.py\nrename to conftest.py\n"
+        self.assertFalse(self.same(DIFF, DIFF + rename))
+
+    def test_added_lines_that_look_like_headers_count(self) -> None:
+        for text in ("-- x", "++ x", "+- x", "-+ x"):
+            with self.subTest(text=text):
+                self.assertFalse(self.same(DIFF, DIFF + f"+{text}\n"))
+
+    def test_reordering_inside_a_file_differs(self) -> None:
+        self.assertFalse(self.same(file_diff("x", "+one\n+two\n"), file_diff("x", "+two\n+one\n")))
+
+
+class UpdateOk(unittest.TestCase):
+    def test_merge_of_reviewed_head_and_base_commit_is_accepted(self) -> None:
+        self.assertTrue(mp.update_ok([REVIEWED, BASE_TIP], REVIEWED, lambda sha: sha == BASE_TIP))
+
+    def test_one_or_three_parents_or_a_foreign_second_parent_is_refused(self) -> None:
+        in_base = {BASE_TIP}.__contains__
+        self.assertFalse(mp.update_ok([REVIEWED], REVIEWED, in_base))
+        self.assertFalse(mp.update_ok([REVIEWED, BASE_TIP, "e" * 40], REVIEWED, in_base))
+        self.assertFalse(mp.update_ok([REVIEWED, "e" * 40], REVIEWED, in_base))
+        self.assertFalse(mp.update_ok([BASE_TIP, "e" * 40], REVIEWED, in_base))
 
 
 class Preflight(unittest.TestCase):
@@ -95,6 +143,10 @@ class RequiredContexts(unittest.TestCase):
         self.assertEqual(mp.required_contexts([], {}), (set(), False))
 
 
+JOBLESS_FAIL = mp.Suite("github-actions", "completed", "failure", 0)
+ACTIONS_QUEUED = mp.Suite("github-actions", "queued", None, 0)
+
+
 class Jobless(unittest.TestCase):
     def test_splits_failed_from_idle_and_ignores_suites_with_runs(self) -> None:
         suites = [
@@ -131,7 +183,7 @@ class Decide(unittest.TestCase):
         self.assertEqual(mp.decide(state())[0], "merge")
 
     def test_unstable_bot_pr_with_only_required_check_green_and_nothing_to_update_merges(self) -> None:
-        # cc-senses-plugin#176: only CodeFactor reported; an Actions suite had no check-runs.
+        # cc-senses-plugin#176: only CodeFactor reported.
         self.assertEqual(mp.decide(state(merge_state="unstable"))[0], "merge")
 
     def test_conflict_and_draft_stop(self) -> None:
@@ -154,10 +206,24 @@ class Decide(unittest.TestCase):
         self.assertEqual(action, "stop")
         self.assertIn("no checks", why)
 
+    def test_unmergeable_pr_stops_before_any_branch_update(self) -> None:
+        self.assertEqual(mp.decide(state(behind_by=2, expected=set(), required=set(), runs=[]))[0], "stop")
+        self.assertEqual(mp.decide(state(behind_by=2, truncated=True))[0], "stop")
+
     def test_missing_or_pending_check_waits(self) -> None:
         self.assertEqual(mp.decide(state(runs=[]))[0], "wait")
         pending = [run("CodeFactor", CODEFACTOR, status="in_progress", conclusion=None)]
         self.assertEqual(mp.decide(state(runs=pending))[0], "wait")
+
+    def test_queued_actions_suite_without_runs_waits_but_other_apps_do_not(self) -> None:
+        self.assertEqual(mp.decide(state(suites=[ACTIONS_QUEUED]))[0], "wait")
+        self.assertEqual(mp.decide(state(suites=[mp.Suite("cirrus-ci", "queued", None, 0)]))[0], "merge")
+
+    def test_jobless_failed_suite_stops_unless_allowed(self) -> None:
+        action, why = mp.decide(state(suites=[JOBLESS_FAIL]))
+        self.assertEqual(action, "stop")
+        self.assertIn("--allow-jobless-failures", why)
+        self.assertEqual(mp.decide(state(suites=[JOBLESS_FAIL], allow_jobless=True))[0], "merge")
 
     def test_any_red_check_stops_even_when_not_required(self) -> None:
         runs = [run("CodeFactor", CODEFACTOR), run("lint", conclusion="failure")]
@@ -184,15 +250,17 @@ class Decide(unittest.TestCase):
         self.assertEqual(mp.decide(state(merge_state="unknown"))[0], "settle")
 
 
-JOBLESS_FAIL = mp.Suite("github-actions", "completed", "failure", 0)
-
-
 class FakeApi:
-    """Scripted GitHub: PR reads return successive entries; the last one repeats."""
+    """Scripted GitHub: PR reads and diffs return successive entries; the last one repeats."""
 
     def __init__(self, prs: list[dict[str, Any]], runs: dict[str, list[Any]], behind: list[int]) -> None:
         self.prs, self.runs_by_sha, self.behind_seq = prs, runs, behind
+        self.diffs = [DIFF]
         self.calls: list[tuple[Any, ...]] = []
+        self.suite_list: list[Any] = []
+        self.parent_map: dict[str, list[str]] = {UPDATED: [REVIEWED, BASE_TIP]}
+        self.base_commits = {BASE_TIP}
+        self.merge_result: dict[str, Any] = {"merged": True, "sha": "c" * 40}
 
     def pr(self, n: int) -> dict[str, Any]:
         return self.prs.pop(0) if len(self.prs) > 1 else self.prs[0]
@@ -201,19 +269,19 @@ class FakeApi:
         return ["chore: bump"]
 
     def diff(self, n: int) -> str:
-        return DIFF
+        return self.diffs.pop(0) if len(self.diffs) > 1 else self.diffs[0]
 
     def runs(self, sha: str) -> tuple[list[Any], bool]:
         return self.runs_by_sha.get(sha, []), False
-
-    suite_list: list[Any] = []
-    parent_map: dict[str, list[str]] = {UPDATED: [REVIEWED, "d" * 40]}
 
     def suites(self, sha: str) -> list[Any]:
         return self.suite_list
 
     def parents(self, sha: str) -> list[str]:
         return self.parent_map.get(sha, [])
+
+    def in_base(self, base: str, sha: str) -> bool:
+        return sha in self.base_commits
 
     def required(self, base: str) -> tuple[set[tuple[str, int | None]], bool]:
         return {("CodeFactor", CODEFACTOR)}, True
@@ -226,7 +294,7 @@ class FakeApi:
 
     def merge(self, n: int, sha: str) -> dict[str, Any]:
         self.calls.append(("merge", n, sha))
-        return {"merged": True, "sha": "c" * 40}
+        return self.merge_result
 
 
 def pr(head: str, merge_state: str = "clean") -> dict[str, Any]:
@@ -242,10 +310,18 @@ def pr(head: str, merge_state: str = "clean") -> dict[str, Any]:
     }
 
 
+GREEN_BOTH = {REVIEWED: [run("CodeFactor", CODEFACTOR)], UPDATED: [run("CodeFactor", CODEFACTOR)]}
+
+
+def behind_then_updated(*after: dict[str, Any]) -> FakeApi:
+    """2 pre-loop reads and one loop read at the reviewed head (behind), then the given PR reads."""
+    return FakeApi([pr(REVIEWED, "behind")] * 3 + list(after or [pr(UPDATED)]), dict(GREEN_BOTH), [1, 0])
+
+
 class RunPr(unittest.TestCase):
-    def go(self, api: FakeApi) -> tuple[bool, str]:
+    def go(self, api: FakeApi, **opts: Any) -> tuple[bool, str]:
         out = io.StringIO()
-        ok = mp.run_pr(api, "o/r", 7, REVIEWED, mp.Options(), sleep=lambda s: None, clock=lambda: 0.0, out=out)
+        ok = mp.run_pr(api, "o/r", 7, REVIEWED, mp.Options(**opts), sleep=lambda s: None, clock=lambda: 0.0, out=out)
         return ok, out.getvalue()
 
     def unstable_bot_pr(self) -> FakeApi:
@@ -263,13 +339,11 @@ class RunPr(unittest.TestCase):
 
     def test_unstable_bot_pr_merges_pinned_with_allow_jobless_failures_and_warns(self) -> None:
         api = self.unstable_bot_pr()
-        out = io.StringIO()
-        opts = mp.Options(allow_jobless=True)
-        ok = mp.run_pr(api, "o/r", 7, REVIEWED, opts, sleep=lambda s: None, clock=lambda: 0.0, out=out)
+        ok, text = self.go(api, allow_jobless=True)
         self.assertTrue(ok)
         self.assertEqual(api.calls, [("merge", 7, REVIEWED)])
-        self.assertIn("WARN o/r#7: check suite github-actions completed/failure", out.getvalue())
-        self.assertIn("MERGED o/r#7", out.getvalue())
+        self.assertIn("WARN o/r#7: check suite github-actions completed/failure", text)
+        self.assertIn("MERGED o/r#7", text)
 
     def test_queued_app_suite_without_runs_only_warns(self) -> None:
         api = FakeApi([pr(REVIEWED, "unstable")], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [0])
@@ -278,32 +352,74 @@ class RunPr(unittest.TestCase):
         self.assertTrue(ok)
         self.assertIn("WARN", text)
 
-    def test_update_that_is_not_a_merge_of_the_reviewed_head_stops(self) -> None:
-        prs = [pr(REVIEWED, "behind")] * 3 + [pr(UPDATED, "clean")]
-        api = FakeApi(prs, {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [1, 0])
-        api.parent_map = {UPDATED: ["d" * 40]}
-        ok, text = self.go(api)
+    def test_queued_actions_suite_is_waited_for_until_the_deadline(self) -> None:
+        api = FakeApi([pr(REVIEWED)], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [0])
+        api.suite_list = [ACTIONS_QUEUED]
+        ticks = iter(range(0, 10**6, 600))
+        out = io.StringIO()
+        ok = mp.run_pr(api, "o/r", 7, REVIEWED, mp.Options(), sleep=lambda s: None, clock=lambda: next(ticks), out=out)
         self.assertFalse(ok)
-        self.assertIn("not an update of the reviewed head", text)
-        self.assertEqual(api.calls, [("update", 7, REVIEWED)])
+        self.assertIn("timed out", out.getvalue())
+        self.assertEqual(api.calls, [])
 
     def test_behind_pr_is_updated_then_merged_at_the_new_head(self) -> None:
-        prs = [pr(REVIEWED, "behind")] * 3 + [pr(UPDATED, "clean")]  # 2 pre-loop reads, then the loop
-        runs = {REVIEWED: [run("CodeFactor", CODEFACTOR)], UPDATED: [run("CodeFactor", CODEFACTOR)]}
-        api = FakeApi(prs, runs, [1, 0])
+        api = behind_then_updated()
         ok, _ = self.go(api)
         self.assertTrue(ok)
         self.assertEqual(api.calls, [("update", 7, REVIEWED), ("merge", 7, UPDATED)])
 
+    def test_update_that_is_not_a_merge_of_the_reviewed_head_stops(self) -> None:
+        api = behind_then_updated()
+        api.parent_map = {UPDATED: [BASE_TIP]}
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("not a merge of the reviewed head", text)
+        self.assertEqual(api.calls, [("update", 7, REVIEWED)])
+
+    def test_update_whose_other_parent_is_not_in_the_base_stops(self) -> None:
+        api = behind_then_updated()
+        api.parent_map = {UPDATED: [REVIEWED, "e" * 40]}
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertEqual(api.calls, [("update", 7, REVIEWED)])
+
+    def test_crafted_merge_with_right_parents_but_a_different_diff_stops(self) -> None:
+        api = behind_then_updated()
+        api.diffs = [DIFF, DIFF + file_diff(".github/w.yaml", "+run: evil\n")]
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("changed lines differ", text)
+        self.assertEqual(api.calls, [("update", 7, REVIEWED)])
+
+    def test_second_head_move_after_the_update_stops(self) -> None:
+        api = behind_then_updated(pr(UPDATED, "blocked"), pr("f" * 40))
+        api.parent_map["f" * 40] = [UPDATED, BASE_TIP]
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("without an update by this lane", text)
+        self.assertEqual(api.calls, [("update", 7, REVIEWED)])
+
+    def test_head_moving_just_before_the_merge_stops(self) -> None:
+        api = FakeApi([pr(REVIEWED), pr(REVIEWED), pr(REVIEWED), pr(UPDATED)], dict(GREEN_BOTH), [0])
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("just before the merge", text)
+        self.assertEqual(api.calls, [])
+
+    def test_refused_merge_stops(self) -> None:
+        api = FakeApi([pr(REVIEWED)], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [0])
+        api.merge_result = {"merged": False, "message": "Head branch was modified"}
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("merge refused", text)
+
     def test_dry_run_never_updates_or_merges(self) -> None:
         for merge_state, behind, word in (("clean", [0], "would merge"), ("behind", [1], "would update")):
             api = FakeApi([pr(REVIEWED, merge_state)], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, behind)
-            out = io.StringIO()
-            opts = mp.Options(dry_run=True)
-            ok = mp.run_pr(api, "o/r", 7, REVIEWED, opts, sleep=lambda s: None, clock=lambda: 0.0, out=out)
+            ok, text = self.go(api, dry_run=True)
             self.assertTrue(ok)
             self.assertEqual(api.calls, [])
-            self.assertIn(word, out.getvalue())
+            self.assertIn(word, text)
 
     def test_head_moving_without_an_update_stops(self) -> None:
         api = FakeApi([pr(REVIEWED), pr(REVIEWED), pr(UPDATED)], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [0])
@@ -314,13 +430,57 @@ class RunPr(unittest.TestCase):
 
     def test_checks_never_completing_stop_at_the_deadline(self) -> None:
         api = FakeApi([pr(REVIEWED)], {REVIEWED: []}, [0])
-        api.required = lambda base: ({("CodeFactor", CODEFACTOR)}, True)  # type: ignore[method-assign]
         ticks = iter(range(0, 10**6, 600))
         out = io.StringIO()
         ok = mp.run_pr(api, "o/r", 7, REVIEWED, mp.Options(), sleep=lambda s: None, clock=lambda: next(ticks), out=out)
         self.assertFalse(ok)
         self.assertIn("CodeFactor", out.getvalue())
         self.assertEqual(api.calls, [])
+
+
+class GhApiCalls(unittest.TestCase):
+    """The writes and paging of the real client, with gh replaced by a recorder."""
+
+    def api(self, *replies: Any) -> tuple[Any, list[list[str]]]:
+        seen: list[list[str]] = []
+        queue = list(replies)
+
+        def runner(argv: list[str], **kw: Any) -> subprocess.CompletedProcess[str]:
+            seen.append(argv)
+            return subprocess.CompletedProcess(argv, 0, json.dumps(queue.pop(0)), "")
+
+        return mp.GhApi("o/r", runner=runner), seen
+
+    def test_update_is_pinned_to_the_expected_head(self) -> None:
+        api, seen = self.api({})
+        api.update_branch(7, REVIEWED)
+        self.assertIn("repos/o/r/pulls/7/update-branch", seen[0])
+        self.assertIn(f"expected_head_sha={REVIEWED}", seen[0])
+
+    def test_merge_is_a_squash_pinned_to_the_head(self) -> None:
+        api, seen = self.api({"merged": True, "sha": "c" * 40})
+        api.merge(7, UPDATED)
+        self.assertIn(f"sha={UPDATED}", seen[0])
+        self.assertIn("merge_method=squash", seen[0])
+
+    def test_check_lists_longer_than_one_page_are_flagged(self) -> None:
+        checks = {
+            "total_count": 101,
+            "check_runs": [{"name": "x", "app": {"id": 1}, "status": "completed", "conclusion": "success"}],
+        }
+        api, _ = self.api(checks, {"total_count": 0, "statuses": []})
+        self.assertTrue(api.runs(REVIEWED)[1])
+
+    def test_a_full_page_of_branch_rules_is_refused(self) -> None:
+        api, _ = self.api([{"type": "pull_request"}] * 100, {})
+        with self.assertRaises(RuntimeError):
+            api.required("main")
+
+    def test_in_base_means_nothing_ahead_of_the_base(self) -> None:
+        api, seen = self.api({"ahead_by": 0}, {"ahead_by": 2})
+        self.assertTrue(api.in_base("main", BASE_TIP))
+        self.assertFalse(api.in_base("main", "e" * 40))
+        self.assertIn(f"repos/o/r/compare/main...{BASE_TIP}", seen[0])
 
 
 class ParseArgs(unittest.TestCase):

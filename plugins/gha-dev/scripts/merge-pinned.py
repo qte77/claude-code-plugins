@@ -14,21 +14,26 @@ For each PR, in order, the lane stops at the first refusal and merges nothing af
     and app id when one is set), every check name seen on the reviewed head, and every --require-check. With
     none at all the lane stops: an empty set would pass by default.
   - Behind the base on a strict branch (or merge state BEHIND): the branch is updated once, pinned to the
-    reviewed head, and the next head is accepted if the reviewed head is one of its parents. Any other head
-    move stops the lane.
-  - The script decides, not the merge state: it waits until every expected check is complete, then requires
-    every check-run and commit status to be success, skipped or neutral, each required context to be success,
-    and the PR's changed lines to equal the reviewed ones. Only then does a CLEAN or UNSTABLE merge state allow
-    the merge, pinned to the current head.
+    reviewed head. The next head is accepted only if it has exactly two parents, the reviewed head and a commit
+    already in the base. Any other head move stops the lane. A PR that could never merge (no checks expected,
+    a truncated check list) stops before any update.
+  - The script decides, not the merge state: it waits until every expected check is complete and no GitHub
+    Actions check suite is still queued or running without a check-run, then requires every check-run and
+    commit status to be success, skipped or neutral, each required context to be success, and the PR diff to
+    match the reviewed one. Only then does a CLEAN or UNSTABLE merge state allow the merge, pinned to the
+    current head.
+  - The diff match is per file and in order: file headers, mode, rename and binary lines and every added or
+    removed line must be the same. Hunk positions, context lines and index lines are ignored, since a branch
+    update shifts them (a binary file keeps its new blob id).
   - Check suites that completed without any check-run and are not green (a workflow run that failed before any
     job started) stop the lane: they leave no check-run, so the checks above cannot see them. On bot-opened PRs
     every pull_request workflow can end this way while only an outside-app check (CodeFactor) reports, which
     shows as UNSTABLE; --allow-jobless-failures prints them as WARN and merges. Queued suites with no
-    check-run (an installed app with nothing to run) are printed as WARN.
+    check-run from other apps (an installed app with nothing to run) are printed as WARN.
 
 Residuals by design: after the lane's own update, a workflow on the new head whose name was not on the reviewed
-head and has not registered yet is not waited for; the changed-lines check, not a content check, guards the
-merge commit that the update adds.
+head and has not created its check suite yet is not waited for; an added line moved to another place in the same
+file, with the same order of changed lines and hunks, matches the reviewed diff, because context is ignored.
 
 Output: MERGED / STOP lines per PR, then LANE DONE. Exit 0 only when every PR merged (with --dry-run: would
 have merged, or stopped at the first branch update; nothing is changed).
@@ -97,11 +102,49 @@ class State:
     runs: list[Run]
     truncated: bool
     lines_ok: Callable[[], bool]
+    suites: list[Suite] = field(default_factory=list)
+    allow_jobless: bool = False
 
 
-def changed_lines(diff: str) -> list[str]:
-    """Sorted added and removed lines, without file headers, so hunk offsets after an update do not matter."""
-    return sorted(line for line in diff.split("\n") if re.match(r"^[+-](?![+-]{2} )", line))
+def _header_line(line: str, new_blob: str) -> list[str]:
+    """Signature entries for one line of a file header (before its first hunk)."""
+    if line.startswith("index "):
+        return []
+    if line.startswith("Binary files ") or line == "GIT binary patch":
+        return [f"binary {new_blob}", line]
+    return [line] if line else []
+
+
+def diff_signature(diff: str) -> list[str]:
+    """Per file and in order: headers, mode/rename/binary lines and changed lines; no positions or context.
+
+    Inside a hunk every line starts with a space, +, - or a backslash, so only "diff --git" starts a new file.
+    """
+    sig: list[str] = []
+    in_hunk, new_blob = False, ""
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            in_hunk, new_blob = False, ""
+            sig.append(line)
+        elif line.startswith("@@"):
+            in_hunk = True
+            sig.append("@@")
+        elif in_hunk:
+            if line.startswith(("+", "-", "\\")):
+                sig.append(line)
+        else:
+            if line.startswith("index "):
+                new_blob = line.split()[1].partition("..")[2]
+            sig.extend(_header_line(line, new_blob))
+    return sig
+
+
+def update_ok(parents: list[str], reviewed: str, in_base: Callable[[str], bool]) -> bool:
+    """A branch update is a merge commit of exactly the reviewed head and a commit already in the base."""
+    if len(parents) != 2 or reviewed not in parents:
+        return False
+    other = parents[1] if parents[0] == reviewed else parents[0]
+    return in_base(other)
 
 
 def preflight(pr: dict[str, Any], reviewed: str, trusted: frozenset[str], commit_messages: list[str]) -> list[str]:
@@ -156,23 +199,31 @@ def satisfies(run: Run, context: str, app_id: int | None) -> bool:
     return run.name == context and (app_id is None or run.app_id == app_id)
 
 
-def decide(s: State) -> tuple[str, str]:
-    """Next step: merge, update, wait, settle (merge state still catching up) or stop, with the reason."""
-    if s.merge_state == "dirty":
-        return "stop", "conflicts with base"
-    if s.merge_state == "draft":
-        return "stop", "draft"
-    if s.behind_by > 0 and (s.strict or s.merge_state == "behind"):
-        if not s.updated:
-            return "update", f"{s.behind_by} commit(s) behind on a strict branch"
-        if s.head_moved:
-            return "stop", "base moved again after the update; review the new state and rerun"
-        return "wait", "waiting for the update to land"
-    names = s.expected | {ctx for ctx, _ in s.required}
-    if not names:
+Verdict = tuple[str, str] | None
+
+
+def _gate_shape(s: State) -> Verdict:
+    """Stops that no update or wait can fix, checked before any write."""
+    if s.merge_state in ("dirty", "draft"):
+        return "stop", "conflicts with base" if s.merge_state == "dirty" else "draft"
+    if not (s.expected | {ctx for ctx, _ in s.required}):
         return "stop", "no checks expected (no required contexts, none on the reviewed head); pass --require-check"
     if s.truncated:
         return "stop", "more than 100 check-runs; refusing to judge a partial list"
+    return None
+
+
+def _gate_update(s: State) -> Verdict:
+    if not (s.behind_by > 0 and (s.strict or s.merge_state == "behind")):
+        return None
+    if not s.updated:
+        return "update", f"{s.behind_by} commit(s) behind on a strict branch"
+    if s.head_moved:
+        return "stop", "base moved again after the update; review the new state and rerun"
+    return "wait", "waiting for the update to land"
+
+
+def _gate_checks(s: State) -> Verdict:
     missing = sorted(n for n in s.expected if not any(r.name == n for r in s.runs))
     missing += sorted(ctx for ctx, app in s.required if not any(satisfies(r, ctx, app) for r in s.runs))
     pending = sorted(r.name for r in s.runs if r.status != "completed")
@@ -186,6 +237,25 @@ def decide(s: State) -> tuple[str, str]:
     ]
     if weak:
         return "stop", f"required checks not success {sorted(weak)}"
+    return None
+
+
+def _gate_suites(s: State) -> Verdict:
+    queued = [x.app for x in s.suites if x.app == "github-actions" and not x.runs and x.status != "completed"]
+    if queued:
+        return "wait", f"{len(queued)} GitHub Actions check suite(s) queued without a check-run"
+    failed, _ = jobless(s.suites)
+    if failed and not s.allow_jobless:
+        return "stop", f"workflow runs failed before any job: {failed}; see --allow-jobless-failures"
+    return None
+
+
+def decide(s: State) -> tuple[str, str]:
+    """Next step: merge, update, wait, settle (merge state still catching up) or stop, with the reason."""
+    for gate in (_gate_shape, _gate_update, _gate_checks, _gate_suites):
+        verdict = gate(s)
+        if verdict:
+            return verdict
     if not s.lines_ok():
         return "stop", "changed lines differ from the reviewed diff"
     if s.merge_state in ("clean", "unstable", "has_hooks"):
@@ -200,18 +270,23 @@ class Api(Protocol):
     def runs(self, sha: str) -> tuple[list[Run], bool]: ...
     def suites(self, sha: str) -> list[Suite]: ...
     def parents(self, sha: str) -> list[str]: ...
+    def in_base(self, base: str, sha: str) -> bool: ...
     def required(self, base: str) -> tuple[Required, bool]: ...
     def behind_by(self, base: str, sha: str) -> int: ...
     def update_branch(self, n: int, sha: str) -> None: ...
     def merge(self, n: int, sha: str) -> dict[str, Any]: ...
 
 
+Runner = Callable[..., subprocess.CompletedProcess[str]]
+
+
 class GhApi:
-    def __init__(self, repo: str) -> None:
+    def __init__(self, repo: str, runner: Runner = subprocess.run) -> None:
         self.r = f"repos/{repo}"
+        self.runner = runner
 
     def _raw(self, *args: str) -> str:
-        out = subprocess.run(["gh", "api", *args], capture_output=True, text=True, timeout=120)
+        out = self.runner(["gh", "api", *args], capture_output=True, text=True, timeout=120)
         if out.returncode != 0:
             raise RuntimeError(f"gh api {args[-1] if args else ''}: {(out.stderr or out.stdout).strip()[:200]}")
         return out.stdout
@@ -253,8 +328,14 @@ class GhApi:
     def parents(self, sha: str) -> list[str]:
         return [p["sha"] for p in self._get(f"commits/{sha}")["parents"]]
 
+    def in_base(self, base: str, sha: str) -> bool:
+        return int(self._get(f"compare/{base}...{sha}")["ahead_by"]) == 0
+
     def required(self, base: str) -> tuple[Required, bool]:
-        return required_contexts(self._get(f"rules/branches/{base}"), self._get(f"branches/{base}"))
+        rules = self._get(f"rules/branches/{base}?per_page=100")
+        if len(rules) >= 100:
+            raise RuntimeError("100 or more branch rules; refusing to judge a partial list")
+        return required_contexts(rules, self._get(f"branches/{base}"))
 
     def behind_by(self, base: str, sha: str) -> int:
         return int(self._get(f"compare/{base}...{sha}")["behind_by"])
@@ -270,6 +351,132 @@ class GhApi:
         )
 
 
+@dataclass
+class Lane:
+    """One PR through the lane: read the reviewed state, then poll until merge or stop."""
+
+    api: Api
+    repo: str
+    n: int
+    reviewed: str
+    opts: Options
+    clock: Callable[[], float]
+    out: TextIO
+    base: str = ""
+    want: list[str] = field(default_factory=list)
+    expected: set[str] = field(default_factory=set)
+    required: Required = field(default_factory=set)
+    strict: bool = False
+    head: str = ""
+    updated: bool = False
+    settles: int = 0
+    deadline: float = 0.0
+
+    def say(self, word: str, text: str) -> None:
+        print(f"{word} {self.repo}#{self.n}: {text}", file=self.out, flush=True)
+
+    def stop(self, why: str) -> bool:
+        self.say("STOP", why)
+        return False
+
+    def prepare(self) -> str | None:
+        """Read what the reviewer approved; a reason to stop, or None."""
+        pr = self.api.pr(self.n)
+        reasons = preflight(pr, self.reviewed, self.opts.trusted, self.api.commit_messages(self.n))
+        if reasons:
+            return "; ".join(reasons)
+        self.want = diff_signature(self.api.diff(self.n))
+        runs, truncated = self.api.runs(self.reviewed)
+        if truncated:
+            return "more than 100 checks on the reviewed head; refusing to judge a partial list"
+        if self.api.pr(self.n)["head"]["sha"] != self.reviewed:
+            return "head moved while reading the reviewed diff"
+        self.base = pr["base"]["ref"]
+        required, self.strict = self.api.required(self.base)
+        self.required = required | self.opts.require
+        self.expected = {r.name for r in runs} | {ctx for ctx, _ in self.opts.require}
+        self.head, self.deadline = self.reviewed, self.clock() + self.opts.timeout_s
+        return None
+
+    def follow(self, new: str) -> str | None:
+        """Accept a head move only as this lane's own update of the reviewed head; else a reason to stop."""
+        if not (self.updated and self.head == self.reviewed):
+            return f"head moved to {new} without an update by this lane"
+        if not update_ok(self.api.parents(new), self.reviewed, lambda sha: self.api.in_base(self.base, sha)):
+            return f"new head {new} is not a merge of the reviewed head with the base"
+        self.head = new
+        return None
+
+    def state(self, pr: dict[str, Any]) -> State:
+        runs, truncated = self.api.runs(self.head)
+        return State(
+            merge_state=pr["mergeable_state"],
+            strict=self.strict,
+            behind_by=self.api.behind_by(self.base, self.head),
+            updated=self.updated,
+            head_moved=self.head != self.reviewed,  # the update landed; still behind means the base moved again
+            expected=self.expected,
+            required=self.required,
+            runs=runs,
+            truncated=truncated,
+            lines_ok=lambda: diff_signature(self.api.diff(self.n)) == self.want,
+            suites=self.api.suites(self.head),
+            allow_jobless=self.opts.allow_jobless,
+        )
+
+    def update(self, why: str) -> bool | None:
+        if self.opts.dry_run:
+            self.say("DRY", f"would update the branch ({why})")
+            return True
+        self.api.update_branch(self.n, self.head)
+        self.updated = True
+        return None
+
+    def merge(self, state: State, why: str) -> bool:
+        if self.api.pr(self.n)["head"]["sha"] != self.head:
+            return self.stop("head moved just before the merge")
+        failed, idle = jobless(state.suites)
+        for warning in failed + idle:
+            self.say("WARN", f"check suite {warning}")
+        if self.opts.dry_run:
+            self.say("DRY", f"would merge at {self.head[:8]} ({why})")
+            return True
+        res = self.api.merge(self.n, self.head)
+        if not res.get("merged"):
+            return self.stop(f"merge refused: {str(res)[:200]}")
+        print(
+            f"MERGED {self.repo}#{self.n} reviewed {self.reviewed[:8]} head {self.head[:8]} squash {res['sha']}"
+            f" checks={len(state.runs)}",
+            file=self.out,
+            flush=True,
+        )
+        return True
+
+    def step(self) -> bool | None:
+        """One poll: True or False when the PR is done, None to poll again."""
+        pr = self.api.pr(self.n)
+        if pr["state"] != "open":
+            return self.stop(f"state {pr['state']}")
+        if pr["head"]["sha"] != self.head:
+            refusal = self.follow(pr["head"]["sha"])
+            if refusal:
+                return self.stop(refusal)
+        state = self.state(pr)
+        action, why = decide(state)
+        if action == "stop":
+            return self.stop(f"{why} (head {self.head})")
+        if action == "merge":
+            return self.merge(state, why)
+        if action == "update":
+            return self.update(why)
+        self.settles += action == "settle"
+        if self.settles > SETTLE_POLLS:
+            return self.stop(f"{why} (head {self.head})")
+        if self.clock() > self.deadline:
+            return self.stop(f"timed out: {why} (head {self.head})")
+        return None
+
+
 def run_pr(
     api: Api,
     repo: str,
@@ -280,85 +487,13 @@ def run_pr(
     clock: Callable[[], float],
     out: TextIO,
 ) -> bool:
-    def stop(why: str) -> bool:
-        print(f"STOP {repo}#{n}: {why}", file=out, flush=True)
-        return False
-
-    pr = api.pr(n)
-    reasons = preflight(pr, reviewed, opts.trusted, api.commit_messages(n))
-    if reasons:
-        return stop("; ".join(reasons))
-    want = changed_lines(api.diff(n))
-    reviewed_runs, reviewed_truncated = api.runs(reviewed)
-    if reviewed_truncated:
-        return stop("more than 100 checks on the reviewed head; refusing to judge a partial list")
-    if api.pr(n)["head"]["sha"] != reviewed:
-        return stop("head moved while reading the reviewed diff")
-    base = pr["base"]["ref"]
-    required, strict = api.required(base)
-    required |= opts.require
-    expected = {r.name for r in reviewed_runs} | {ctx for ctx, _ in opts.require}
-    head, updated, settles = reviewed, False, 0
-    deadline = clock() + opts.timeout_s
-    while True:
-        pr = api.pr(n)
-        if pr["state"] != "open":
-            return stop(f"state {pr['state']}")
-        if pr["head"]["sha"] != head:
-            if not (updated and head == reviewed):
-                return stop(f"head moved to {pr['head']['sha']} without an update by this lane")
-            if reviewed not in api.parents(pr["head"]["sha"]):
-                return stop(f"new head {pr['head']['sha']} is not an update of the reviewed head")
-            head = pr["head"]["sha"]
-        runs, truncated = api.runs(head)
-        state = State(
-            merge_state=pr["mergeable_state"],
-            strict=strict,
-            behind_by=api.behind_by(base, head),
-            updated=updated,
-            head_moved=head != reviewed,  # the update landed; still behind means the base moved again
-            expected=expected,
-            required=required,
-            runs=runs,
-            truncated=truncated,
-            lines_ok=lambda: changed_lines(api.diff(n)) == want,
-        )
-        action, why = decide(state)
-        if action == "stop":
-            return stop(f"{why} (head {head})")
-        if action == "update":
-            if opts.dry_run:
-                print(f"DRY {repo}#{n}: would update the branch ({why})", file=out, flush=True)
-                return True
-            api.update_branch(n, head)
-            updated = True
-        elif action == "merge":
-            if api.pr(n)["head"]["sha"] != head:
-                return stop("head moved just before the merge")
-            failed, idle = jobless(api.suites(head))
-            if failed and not opts.allow_jobless:
-                return stop(f"workflow runs failed before any job: {failed}; see --allow-jobless-failures")
-            for warning in failed + idle:
-                print(f"WARN {repo}#{n}: check suite {warning}", file=out, flush=True)
-            if opts.dry_run:
-                print(f"DRY {repo}#{n}: would merge at {head[:8]} ({why})", file=out, flush=True)
-                return True
-            res = api.merge(n, head)
-            if not res.get("merged"):
-                return stop(f"merge refused: {str(res)[:200]}")
-            print(
-                f"MERGED {repo}#{n} reviewed {reviewed[:8]} head {head[:8]} squash {res['sha']} checks={len(runs)}",
-                file=out,
-                flush=True,
-            )
-            return True
-        elif action == "settle":
-            settles += 1
-            if settles > SETTLE_POLLS:
-                return stop(f"{why} (head {head})")
-        if clock() > deadline:
-            return stop(f"timed out: {why} (head {head})")
+    lane = Lane(api, repo, n, reviewed, opts, clock, out)
+    refusal = lane.prepare()
+    if refusal:
+        return lane.stop(refusal)
+    while (done := lane.step()) is None:
         sleep(POLL_SECONDS)
+    return done
 
 
 def parse_args(argv: list[str]) -> tuple[str, list[tuple[int, str]], Options]:
