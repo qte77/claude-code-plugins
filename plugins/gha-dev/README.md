@@ -37,6 +37,25 @@ proves the SHA matches the tag today, not that the tag is trustworthy), and with
 the base branch a slow workflow may not have registered its check yet. Lock-file and manifest bumps are not checked;
 they are tier 2. Anything else prints FAIL with reasons. It needs `gh`; stdlib only.
 
+`scripts/merge-pinned.py OWNER/REPO NUMBER:REVIEWED_SHA [...]` is the serial merge lane that follows a
+review: each PR is squash-merged pinned to the head the reviewer approved, and the lane stops at the first
+refusal. Per PR:
+
+- The PR is open, not a draft, its head is the reviewed SHA, the author is Dependabot, github-actions or a
+  login given with `--trust`, and no closing keyword (negated or not) is in its title, body or commits.
+- Expected checks are the base branch's required contexts (rulesets and classic protection, matched by
+  name and app id), the checks seen on the reviewed head, and any `--require-check NAME[/APP_ID]`. With none
+  at all it stops, so an empty set never passes.
+- On a strict branch that is behind, it updates the branch once (pinned to the reviewed head) and accepts
+  the next head; any other head move stops it.
+- It merges only when every expected check is complete, every check-run and status is green, each
+  required context is a success, and the changed lines equal the reviewed ones. The merge state then
+  only has to be clean or unstable: unstable covers bot PRs where only an outside-app check ran, because
+  events made with the workflow token start no workflows. Check suites with no check-runs print as WARN.
+
+`--dry-run` reads and decides but never updates or merges; `--timeout` sets the minutes to wait for
+checks (default 30). It uses `gh` with whatever credentials it has; stdlib only.
+
 ## Settings
 
 Grants Bash permissions for: `gh`, `bats`, `shellcheck`, `actionlint`.
