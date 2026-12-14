@@ -98,6 +98,8 @@ check_sync:  ## Verify all copies are in sync with .claude/ SoT
 	@test -L plugins/workspace-sandbox/rules/unattended-execution.md || (echo "ERROR: plugins/workspace-sandbox/rules/unattended-execution.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-setup/rules/unattended-execution-ui.md || (echo "ERROR: plugins/workspace-setup/rules/unattended-execution-ui.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/rules/unattended-execution-ui.md || (echo "ERROR: plugins/workspace-sandbox/rules/unattended-execution-ui.md is not a symlink" && exit 1)
+	@test -L plugins/workspace-setup/rules/unattended-execution-arc.md || (echo "ERROR: plugins/workspace-setup/rules/unattended-execution-arc.md is not a symlink" && exit 1)
+	@test -L plugins/workspace-sandbox/rules/unattended-execution-arc.md || (echo "ERROR: plugins/workspace-sandbox/rules/unattended-execution-arc.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-setup/rules/read-discipline.md || (echo "ERROR: plugins/workspace-setup/rules/read-discipline.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-setup/rules/review-tiers.md || (echo "ERROR: plugins/workspace-setup/rules/review-tiers.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/rules/read-discipline.md || (echo "ERROR: plugins/workspace-sandbox/rules/read-discipline.md is not a symlink" && exit 1)
