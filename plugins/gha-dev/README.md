@@ -56,6 +56,10 @@ refusal. Per PR:
   diff matches the reviewed one. The merge state then only has to be clean or unstable.
 - The diff match is per file and in order: file headers, mode, rename and binary lines and every added or
   removed line. Hunk positions, context and index lines are ignored, since a branch update shifts them.
+  Both diffs are read at their pinned commits (the reviewed head, then the head being merged) from the
+  compare API, as bytes split only on line feeds, so a carriage return stays part of its line. A line
+  inside a change block that does not start with a space, `+`, `-` or `\` stops it, as does a malformed
+  `index` line.
 - A check suite that completed with no check-run and is not green (a workflow run that failed before any
   job started) stops it, because no check-run shows that failure. On bot-opened PRs every `pull_request`
   workflow can end this way while only CodeFactor reports, which GitHub shows as unstable;

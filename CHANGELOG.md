@@ -89,7 +89,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   head, with unit tests. It updates a behind branch once on strict repos and accepts the new head only as a
   merge of the reviewed head with a base commit. It judges the checks itself (required contexts by name and
   app id, every check green, no GitHub Actions suite still queued, the diff matching the reviewed one per
-  file and in order), stops when no check is expected at all, and stops on workflow runs that failed before
+  file and in order, both diffs read as bytes at their pinned commits; a line inside a change block
+  without a hunk prefix stops it), stops when no check is expected at all, and stops on workflow runs that
+  failed before
   any job unless
   `--allow-jobless-failures` is given (seen on bot-opened PRs, where only CodeFactor reports and the merge
   state is UNSTABLE). `--dry-run` decides without changing anything. The `test-check-mechanical-pr`
