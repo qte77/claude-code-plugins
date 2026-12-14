@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Owner decisions go through the question dialog** (workspace-setup 1.10.2, workspace-sandbox
+  1.8.2): `unattended-execution.md` Phase B now says how the owner sitting collects decisions: one
+  question per item, each standing alone with a short summary, the recommended option first and
+  the next step for each answer, facts checked at source before asking, no private names.
+
 - **unattended-execution rule** (workspace-setup 1.9.9, workspace-sandbox 1.7.9): the progress
   report now has a visible trigger: every message that closes a task or milestone ends with a
   `Status:` block, replacing "run this audit by default, unasked".
