@@ -62,12 +62,16 @@
       "Bash(curl:*)",
       "Bash(wget:*)",
       "Edit(.env)",
+      "Edit(CLAUDE.md)",
+      "Edit(CODEX.md)",
+      "Edit(GEMINI.md)",
       "Read(.env)"
     ],
     "ask": [
       "Bash(git clean:*)",
       "Bash(git push:*)",
       "Bash(git reset:*)",
+      "Bash(mv:*)",
       "Bash(mkdir:*)",
       "Bash(rm:*)",
       "Edit(.claude/**)",

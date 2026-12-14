@@ -13,13 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Settings templates guard AGENTS.md, not CLAUDE.md, and drop the blanket `mv` ask**
+- **Settings templates guard AGENTS.md and deny edits to CLAUDE.md, CODEX.md and GEMINI.md**
   (workspace-setup 1.12.0, workspace-sandbox 1.10.0): in `settings-base.json` and
   `settings-sandbox.json` the `ask` entry `Edit(CLAUDE.md)` becomes `Edit(AGENTS.md)`, because the
-  estate is retiring root CLAUDE.md files in favour of AGENTS.md. `Bash(mv:*)` is removed from
-  `ask`, matching the owner's settings change. Only new copies of the templates change. The setup
-  script copies a template only when no `.claude/settings.json` exists, and otherwise merges only
-  `permissions.allow`, so existing settings files keep their current `ask` lists.
+  estate is retiring CLAUDE.md files in favour of AGENTS.md. `deny` gains `Edit(CLAUDE.md)`,
+  `Edit(CODEX.md)` and `Edit(GEMINI.md)`, so the built-in file tools cannot create or edit those
+  files (Edit rules also cover Write). Removing them through Bash, as the estate clean-up does, is
+  not blocked. `Bash(mv:*)` stays in `ask`: neither plugin ships an `mv` guard hook, so the prompt
+  is the only check on moves in a fresh copy. Only new copies of the templates change. The setup
+  script copies a template only when no `.claude/settings.json` exists, skips a git-tracked one,
+  and otherwise merges only `permissions.allow`, so existing settings files keep their current
+  `ask` and `deny` lists.
 
 ### Fixed
 
