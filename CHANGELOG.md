@@ -73,9 +73,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **gha-dev** 1.3.0: `scripts/merge-pinned.py`, the serial squash-merge lane pinned to each PR's reviewed
   head, with unit tests. It updates a behind branch once on strict repos, judges the checks itself (required
-  contexts by name and app id, every check green, changed lines equal to the reviewed diff) and accepts an
-  UNSTABLE merge state for bot PRs whose only check is the required outside-app one; it stops when no
-  check is expected at all. `--dry-run` decides without changing anything. The `test-check-mechanical-pr`
+  contexts by name and app id, every check green, changed lines equal to the reviewed diff), stops when no
+  check is expected at all, and stops on workflow runs that failed before any job unless
+  `--allow-jobless-failures` is given (seen on bot-opened PRs, where only CodeFactor reports and the merge
+  state is UNSTABLE). `--dry-run` decides without changing anything. The `test-check-mechanical-pr`
   workflow now runs every `test_*.py` in `plugins/gha-dev/scripts`.
 - **Post-compaction reminder** (workspace-setup 1.10.0, workspace-sandbox 1.8.0): a `SessionStart` hook with
   matcher `compact` (`.claude/scripts/compact-reminder.sh`) points to the newest `docs/plans/` file and
