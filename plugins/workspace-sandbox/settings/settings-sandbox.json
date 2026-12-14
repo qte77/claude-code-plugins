@@ -91,6 +91,9 @@
       "Bash(curl:*)",
       "Bash(wget:*)",
       "Edit(.env)",
+      "Edit(CLAUDE.md)",
+      "Edit(CODEX.md)",
+      "Edit(GEMINI.md)",
       "Read(.env)"
     ],
     "ask": [
@@ -101,7 +104,7 @@
       "Bash(mkdir:*)",
       "Bash(rm:*)",
       "Edit(.claude/**)",
-      "Edit(CLAUDE.md)",
+      "Edit(AGENTS.md)",
       "Edit(Makefile)",
       "Edit(pyproject.toml)",
       "Edit(README.md)"
