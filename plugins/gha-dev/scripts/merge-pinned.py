@@ -2,23 +2,33 @@
 """Serial squash-merge lane, each merge pinned to the head a reviewer approved.
 
 Usage: merge-pinned.py OWNER/REPO NUMBER:REVIEWED_SHA [NUMBER:REVIEWED_SHA ...]
-                       [--trust LOGIN ...] [--require-check NAME[/APP_ID] ...] [--timeout MINUTES] [--dry-run]
+                       [--trust LOGIN ...] [--require-check NAME[/APP_ID] ...] [--timeout MINUTES]
+                       [--allow-jobless-failures] [--dry-run]
 
 For each PR, in order, the lane stops at the first refusal and merges nothing after it:
 
   - Before anything: the PR is open, not a draft, its head equals the reviewed SHA, its author is a trusted bot
-    (Dependabot, github-actions) or a login given with --trust, and no closing keyword (close/fix/resolve #N,
-    negated or not) is in its title, body or commit messages.
+    (Dependabot, github-actions) or a login given with --trust, and no closing keyword (close/fix/resolve #N or
+    an issue URL, negated or not) is in its title, body or commit messages.
   - Expected checks: every required context of the base branch (rulesets and classic protection, matched by name
     and app id when one is set), every check name seen on the reviewed head, and every --require-check. With
     none at all the lane stops: an empty set would pass by default.
   - Behind the base on a strict branch (or merge state BEHIND): the branch is updated once, pinned to the
-    reviewed head, and the next head is accepted. Any other head move stops the lane.
+    reviewed head, and the next head is accepted if the reviewed head is one of its parents. Any other head
+    move stops the lane.
   - The script decides, not the merge state: it waits until every expected check is complete, then requires
     every check-run and commit status to be success, skipped or neutral, each required context to be success,
     and the PR's changed lines to equal the reviewed ones. Only then does a CLEAN or UNSTABLE merge state allow
-    the merge, pinned to the current head. UNSTABLE covers bot PRs where only the outside-app check ran (events
-    made with the workflow token start no workflows); check suites with no check-runs are printed as WARN.
+    the merge, pinned to the current head.
+  - Check suites that completed without any check-run and are not green (a workflow run that failed before any
+    job started) stop the lane: they leave no check-run, so the checks above cannot see them. On bot-opened PRs
+    every pull_request workflow can end this way while only an outside-app check (CodeFactor) reports, which
+    shows as UNSTABLE; --allow-jobless-failures prints them as WARN and merges. Queued suites with no
+    check-run (an installed app with nothing to run) are printed as WARN.
+
+Residuals by design: after the lane's own update, a workflow on the new head whose name was not on the reviewed
+head and has not registered yet is not waited for; the changed-lines check, not a content check, guards the
+merge commit that the update adds.
 
 Output: MERGED / STOP lines per PR, then LANE DONE. Exit 0 only when every PR merged (with --dry-run: would
 have merged, or stopped at the first branch update; nothing is changed).
@@ -36,7 +46,11 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol, TextIO
 
 DEFAULT_TRUSTED = frozenset({"dependabot[bot]", "github-actions[bot]"})
-CLOSING = re.compile(r"\b(clos(e|es|ed)|fix(es|ed)?|resolv(e|es|ed))\b[\s:]*([\w.-]+/[\w.-]+)?#\d+", re.I)
+CLOSING = re.compile(
+    r"\b(clos(e|es|ed)|fix(es|ed)?|resolv(e|es|ed))\b[\s:]*"
+    r"(([\w.-]+/[\w.-]+)?#\d+|https?://github\.com/[\w.-]+/[\w.-]+/issues/\d+)",
+    re.I,
+)
 GREEN = ("success", "skipped", "neutral")
 SHA = re.compile(r"^[0-9a-f]{40}$")
 STATUS_MAP = {"success": "success", "failure": "failure", "error": "failure"}
@@ -54,12 +68,21 @@ class Run:
     conclusion: str | None
 
 
+@dataclass(frozen=True)
+class Suite:
+    app: str
+    status: str
+    conclusion: str | None
+    runs: int
+
+
 @dataclass
 class Options:
     trusted: frozenset[str] = DEFAULT_TRUSTED
     require: Required = field(default_factory=set)
     timeout_s: float = 30 * 60
     dry_run: bool = False
+    allow_jobless: bool = False
 
 
 @dataclass
@@ -115,6 +138,20 @@ def required_contexts(rules: list[dict[str, Any]], branch: dict[str, Any]) -> tu
     return required, strict
 
 
+def jobless(suites: list[Suite]) -> tuple[list[str], list[str]]:
+    """Check suites with no check-run: (completed and not green, still queued or running)."""
+    failed, idle = [], []
+    for s in suites:
+        if s.runs:
+            continue
+        label = f"{s.app} {s.status}/{s.conclusion} (0 check-runs)"
+        if s.status != "completed":
+            idle.append(label)
+        elif s.conclusion not in GREEN:
+            failed.append(label)
+    return failed, idle
+
+
 def satisfies(run: Run, context: str, app_id: int | None) -> bool:
     return run.name == context and (app_id is None or run.app_id == app_id)
 
@@ -161,7 +198,8 @@ class Api(Protocol):
     def commit_messages(self, n: int) -> list[str]: ...
     def diff(self, n: int) -> str: ...
     def runs(self, sha: str) -> tuple[list[Run], bool]: ...
-    def empty_suites(self, sha: str) -> list[str]: ...
+    def suites(self, sha: str) -> list[Suite]: ...
+    def parents(self, sha: str) -> list[str]: ...
     def required(self, base: str) -> tuple[Required, bool]: ...
     def behind_by(self, base: str, sha: str) -> int: ...
     def update_branch(self, n: int, sha: str) -> None: ...
@@ -203,13 +241,17 @@ class GhApi:
         truncated = cr["total_count"] > len(cr["check_runs"]) or st["total_count"] > len(st["statuses"])
         return runs, truncated
 
-    def empty_suites(self, sha: str) -> list[str]:
-        suites = self._get(f"commits/{sha}/check-suites?per_page=100")["check_suites"]
+    def suites(self, sha: str) -> list[Suite]:
+        page = self._get(f"commits/{sha}/check-suites?per_page=100")
+        if page["total_count"] > len(page["check_suites"]):
+            raise RuntimeError("more than 100 check suites; refusing to judge a partial list")
         return [
-            f"{(s.get('app') or {}).get('slug')} {s['status']}/{s['conclusion']} (0 check-runs)"
-            for s in suites
-            if s.get("latest_check_runs_count") == 0 and s["conclusion"] not in GREEN
+            Suite((s.get("app") or {}).get("slug") or "?", s["status"], s["conclusion"], s["latest_check_runs_count"])
+            for s in page["check_suites"]
         ]
+
+    def parents(self, sha: str) -> list[str]:
+        return [p["sha"] for p in self._get(f"commits/{sha}")["parents"]]
 
     def required(self, base: str) -> tuple[Required, bool]:
         return required_contexts(self._get(f"rules/branches/{base}"), self._get(f"branches/{base}"))
@@ -247,7 +289,9 @@ def run_pr(
     if reasons:
         return stop("; ".join(reasons))
     want = changed_lines(api.diff(n))
-    reviewed_runs, _ = api.runs(reviewed)
+    reviewed_runs, reviewed_truncated = api.runs(reviewed)
+    if reviewed_truncated:
+        return stop("more than 100 checks on the reviewed head; refusing to judge a partial list")
     if api.pr(n)["head"]["sha"] != reviewed:
         return stop("head moved while reading the reviewed diff")
     base = pr["base"]["ref"]
@@ -263,6 +307,8 @@ def run_pr(
         if pr["head"]["sha"] != head:
             if not (updated and head == reviewed):
                 return stop(f"head moved to {pr['head']['sha']} without an update by this lane")
+            if reviewed not in api.parents(pr["head"]["sha"]):
+                return stop(f"new head {pr['head']['sha']} is not an update of the reviewed head")
             head = pr["head"]["sha"]
         runs, truncated = api.runs(head)
         state = State(
@@ -289,7 +335,10 @@ def run_pr(
         elif action == "merge":
             if api.pr(n)["head"]["sha"] != head:
                 return stop("head moved just before the merge")
-            for warning in api.empty_suites(head):
+            failed, idle = jobless(api.suites(head))
+            if failed and not opts.allow_jobless:
+                return stop(f"workflow runs failed before any job: {failed}; see --allow-jobless-failures")
+            for warning in failed + idle:
                 print(f"WARN {repo}#{n}: check suite {warning}", file=out, flush=True)
             if opts.dry_run:
                 print(f"DRY {repo}#{n}: would merge at {head[:8]} ({why})", file=out, flush=True)
@@ -319,6 +368,11 @@ def parse_args(argv: list[str]) -> tuple[str, list[tuple[int, str]], Options]:
     p.add_argument("--trust", action="append", default=[], help="extra trusted PR author login")
     p.add_argument("--require-check", action="append", default=[], help="NAME or NAME/APP_ID that must be success")
     p.add_argument("--timeout", type=float, default=30, help="minutes to wait for checks per PR")
+    p.add_argument(
+        "--allow-jobless-failures",
+        action="store_true",
+        help="merge even when check suites failed without any check-run (printed as WARN)",
+    )
     p.add_argument("--dry-run", action="store_true", help="read and decide only; never update or merge")
     a = p.parse_args(argv)
     pairs = []
@@ -331,7 +385,8 @@ def parse_args(argv: list[str]) -> tuple[str, list[tuple[int, str]], Options]:
     for spec in a.require_check:
         name, _, app = spec.rpartition("/") if spec.rsplit("/", 1)[-1].isdigit() else (spec, "", "")
         require.add((name, int(app) if app else None))
-    return a.repo, pairs, Options(frozenset(DEFAULT_TRUSTED | set(a.trust)), require, a.timeout * 60, a.dry_run)
+    trusted = frozenset(DEFAULT_TRUSTED | set(a.trust))
+    return a.repo, pairs, Options(trusted, require, a.timeout * 60, a.dry_run, a.allow_jobless_failures)
 
 
 def main() -> int:

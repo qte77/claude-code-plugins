@@ -66,6 +66,10 @@ class Preflight(unittest.TestCase):
         self.assertTrue(mp.preflight(self.pr(title="Closes org/repo#3"), REVIEWED, mp.DEFAULT_TRUSTED, []))
         self.assertTrue(mp.preflight(self.pr(), REVIEWED, mp.DEFAULT_TRUSTED, ["resolved #9 in passing"]))
 
+    def test_closing_keyword_with_issue_url_fails(self) -> None:
+        body = "Closes https://github.com/o/r/issues/3"
+        self.assertTrue(mp.preflight(self.pr(body=body), REVIEWED, mp.DEFAULT_TRUSTED, []))
+
     def test_negated_closing_keyword_still_fails(self) -> None:
         self.assertTrue(mp.preflight(self.pr(body="does not close #4"), REVIEWED, mp.DEFAULT_TRUSTED, []))
 
@@ -89,6 +93,20 @@ class RequiredContexts(unittest.TestCase):
 
     def test_no_rules_is_empty_and_not_strict(self) -> None:
         self.assertEqual(mp.required_contexts([], {}), (set(), False))
+
+
+class Jobless(unittest.TestCase):
+    def test_splits_failed_from_idle_and_ignores_suites_with_runs(self) -> None:
+        suites = [
+            JOBLESS_FAIL,
+            mp.Suite("github-actions", "completed", "startup_failure", 0),
+            mp.Suite("github-actions", "completed", "success", 0),
+            mp.Suite("cirrus-ci", "queued", None, 0),
+            mp.Suite("github-actions", "completed", "failure", 2),
+        ]
+        failed, idle = mp.jobless(suites)
+        self.assertEqual(len(failed), 2)
+        self.assertEqual(idle, ["cirrus-ci queued/None (0 check-runs)"])
 
 
 def state(**kw: Any) -> Any:
@@ -166,6 +184,9 @@ class Decide(unittest.TestCase):
         self.assertEqual(mp.decide(state(merge_state="unknown"))[0], "settle")
 
 
+JOBLESS_FAIL = mp.Suite("github-actions", "completed", "failure", 0)
+
+
 class FakeApi:
     """Scripted GitHub: PR reads return successive entries; the last one repeats."""
 
@@ -185,8 +206,14 @@ class FakeApi:
     def runs(self, sha: str) -> tuple[list[Any], bool]:
         return self.runs_by_sha.get(sha, []), False
 
-    def empty_suites(self, sha: str) -> list[str]:
-        return ["github-actions failure"] if sha == UPDATED else []
+    suite_list: list[Any] = []
+    parent_map: dict[str, list[str]] = {UPDATED: [REVIEWED, "d" * 40]}
+
+    def suites(self, sha: str) -> list[Any]:
+        return self.suite_list
+
+    def parents(self, sha: str) -> list[str]:
+        return self.parent_map.get(sha, [])
 
     def required(self, base: str) -> tuple[set[tuple[str, int | None]], bool]:
         return {("CodeFactor", CODEFACTOR)}, True
@@ -221,14 +248,44 @@ class RunPr(unittest.TestCase):
         ok = mp.run_pr(api, "o/r", 7, REVIEWED, mp.Options(), sleep=lambda s: None, clock=lambda: 0.0, out=out)
         return ok, out.getvalue()
 
-    def test_unstable_green_bot_pr_merges_pinned_to_reviewed_head_and_warns_on_empty_suite(self) -> None:
+    def unstable_bot_pr(self) -> FakeApi:
+        # cc-senses-plugin#176: only CodeFactor reported; the lint workflow run failed with 0 jobs.
         api = FakeApi([pr(REVIEWED, "unstable")], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [0])
-        api.empty_suites = lambda sha: ["github-actions completed/failure (0 check-runs)"]  # type: ignore[method-assign]
+        api.suite_list = [JOBLESS_FAIL, mp.Suite("codefactor-io", "completed", "success", 1)]
+        return api
+
+    def test_unstable_bot_pr_with_a_jobless_failed_workflow_stops_by_default(self) -> None:
+        api = self.unstable_bot_pr()
         ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("--allow-jobless-failures", text)
+        self.assertEqual(api.calls, [])
+
+    def test_unstable_bot_pr_merges_pinned_with_allow_jobless_failures_and_warns(self) -> None:
+        api = self.unstable_bot_pr()
+        out = io.StringIO()
+        opts = mp.Options(allow_jobless=True)
+        ok = mp.run_pr(api, "o/r", 7, REVIEWED, opts, sleep=lambda s: None, clock=lambda: 0.0, out=out)
         self.assertTrue(ok)
         self.assertEqual(api.calls, [("merge", 7, REVIEWED)])
+        self.assertIn("WARN o/r#7: check suite github-actions completed/failure", out.getvalue())
+        self.assertIn("MERGED o/r#7", out.getvalue())
+
+    def test_queued_app_suite_without_runs_only_warns(self) -> None:
+        api = FakeApi([pr(REVIEWED, "unstable")], {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [0])
+        api.suite_list = [mp.Suite("cirrus-ci", "queued", None, 0)]
+        ok, text = self.go(api)
+        self.assertTrue(ok)
         self.assertIn("WARN", text)
-        self.assertIn("MERGED o/r#7", text)
+
+    def test_update_that_is_not_a_merge_of_the_reviewed_head_stops(self) -> None:
+        prs = [pr(REVIEWED, "behind")] * 3 + [pr(UPDATED, "clean")]
+        api = FakeApi(prs, {REVIEWED: [run("CodeFactor", CODEFACTOR)]}, [1, 0])
+        api.parent_map = {UPDATED: ["d" * 40]}
+        ok, text = self.go(api)
+        self.assertFalse(ok)
+        self.assertIn("not an update of the reviewed head", text)
+        self.assertEqual(api.calls, [("update", 7, REVIEWED)])
 
     def test_behind_pr_is_updated_then_merged_at_the_new_head(self) -> None:
         prs = [pr(REVIEWED, "behind")] * 3 + [pr(UPDATED, "clean")]  # 2 pre-loop reads, then the loop
@@ -271,6 +328,7 @@ class ParseArgs(unittest.TestCase):
         argv = ["o/r", "5:" + REVIEWED, "--trust", "me", "--require-check", "ci/25603", "--dry-run"]
         repo, pairs, opts = mp.parse_args(argv)
         self.assertTrue(opts.dry_run)
+        self.assertFalse(opts.allow_jobless)
         self.assertEqual((repo, pairs), ("o/r", [(5, REVIEWED)]))
         self.assertIn("me", opts.trusted)
         self.assertEqual(opts.require, {("ci", 25603)})
