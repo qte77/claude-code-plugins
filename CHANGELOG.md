@@ -18,9 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `settings-sandbox.json` the `ask` entry `Edit(CLAUDE.md)` becomes `Edit(AGENTS.md)`, because the
   estate is retiring CLAUDE.md files in favour of AGENTS.md. `deny` gains `Edit(CLAUDE.md)`,
   `Edit(CODEX.md)` and `Edit(GEMINI.md)`, so the built-in file tools cannot create or edit those
-  files (Edit rules also cover Write). Removing them through Bash, as the estate clean-up does, is
-  not blocked. `Bash(mv:*)` stays in `ask`: neither plugin ships an `mv` guard hook, so the prompt
-  is the only check on moves in a fresh copy. Only new copies of the templates change. The setup
+  files (Edit rules also cover Write). A bare filename matches at any depth under the working
+  directory, so nested copies are covered too. `Bash(mv:*)` stays in `ask`: neither plugin ships
+  an `mv` guard hook, so the prompt is the only check on moves in a fresh copy. Only new copies of the templates change. The setup
   script copies a template only when no `.claude/settings.json` exists, skips a git-tracked one,
   and otherwise merges only `permissions.allow`, so existing settings files keep their current
   `ask` and `deny` lists.
