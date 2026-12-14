@@ -47,20 +47,24 @@ refusal. Per PR:
 - Expected checks are the base branch's required contexts (rulesets and classic protection, matched by
   name and app id), the checks seen on the reviewed head, and any `--require-check NAME[/APP_ID]`. With none
   at all it stops, so an empty set never passes.
-- On a strict branch that is behind, it updates the branch once (pinned to the reviewed head) and accepts
-  the next head if the reviewed head is one of its parents; any other head move stops it.
-- It merges only when every expected check is complete, every check-run and status is green, each
-  required context is a success, and the changed lines equal the reviewed ones. The merge state then
-  only has to be clean or unstable.
+- On a strict branch that is behind, it updates the branch once (pinned to the reviewed head). It accepts
+  the next head only if it has exactly two parents, the reviewed head and a commit already in the base; any
+  other head move stops it. A PR that could never merge (no checks expected, a truncated check list) stops
+  before any update.
+- It merges only when every expected check is complete, no GitHub Actions check suite is still queued
+  without a check-run, every check-run and status is green, each required context is a success, and the
+  diff matches the reviewed one. The merge state then only has to be clean or unstable.
+- The diff match is per file and in order: file headers, mode, rename and binary lines and every added or
+  removed line. Hunk positions, context and index lines are ignored, since a branch update shifts them.
 - A check suite that completed with no check-run and is not green (a workflow run that failed before any
   job started) stops it, because no check-run shows that failure. On bot-opened PRs every `pull_request`
   workflow can end this way while only CodeFactor reports, which GitHub shows as unstable;
-  `--allow-jobless-failures` prints those suites as WARN and merges. A queued suite with no check-run (an
-  installed app with nothing to run) only prints WARN.
+  `--allow-jobless-failures` prints those suites as WARN and merges. A queued suite with no check-run from
+  another app (an installed app with nothing to run) only prints WARN.
 
 Residuals by design: after its own update, a workflow on the new head whose name was not on the reviewed
-head and has not registered yet is not waited for, and only the changed-lines check guards the merge commit
-the update adds. `--dry-run` reads and decides but never updates or merges; `--timeout` sets the minutes to
+head and has not created its check suite yet is not waited for. Because context is ignored, an added line
+moved elsewhere in the same file, with the same order of changed lines and hunks, still matches. `--dry-run` reads and decides but never updates or merges; `--timeout` sets the minutes to
 wait for checks (default 30). It uses `gh` with whatever credentials it has; stdlib only.
 
 ## Settings
