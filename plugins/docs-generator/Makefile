@@ -1,10 +1,13 @@
 # docs-generator plugin Makefile
-# Usage: make -f $CLAUDE_PLUGIN_ROOT/Makefile <target>
+# Usage: make -f "<plugin folder>/Makefile" <target>
 .SILENT:
 .ONESHELL:
 .PHONY: setup_pdf_converter pandoc_run writeup writeup_generate
 
-PLUGIN_ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
+# Through the shell, because make's own path functions split a path at a space.
+PLUGIN_ROOT := $(shell f='$(MAKEFILE_LIST)'; cd "$$(dirname "$${f# }")" && pwd)/
+# The targets run in the user's project, so a nested make has to be told which Makefile to use.
+SELF_MAKE = $(MAKE) -f "$(PLUGIN_ROOT)Makefile"
 
 # -- pandoc / writeup --
 PANDOC_SCRIPT := $(PLUGIN_ROOT)scripts/writeup/run-pandoc.sh
@@ -27,18 +30,18 @@ WRITEUP_TIMEOUT ?= 600
 
 setup_pdf_converter:  ## Setup PDF converter tools. Usage: make setup_pdf_converter CONVERTER=pandoc | For help: make setup_pdf_converter HELP
 	if [ -n "$(HELP)" ] || [ "$(origin HELP)" = "command line" ]; then
-		$(PDF_CONVERTER_SCRIPT) help
+		"$(PDF_CONVERTER_SCRIPT)" help
 	else
-		chmod +x $(PDF_CONVERTER_SCRIPT)
-		$(PDF_CONVERTER_SCRIPT) "$(CONVERTER)"
+		chmod +x "$(PDF_CONVERTER_SCRIPT)"
+		"$(PDF_CONVERTER_SCRIPT)" "$(CONVERTER)"
 	fi
 
 pandoc_run:  ## Convert MD to PDF using pandoc. Usage: dir=docs/en && make pandoc_run INPUT_FILES="$$(printf '%s\036' $$dir/*.md)" OUTPUT_FILE="$$dir/report.pdf" [BIBLIOGRAPHY="$$dir/refs.bib"] [CSL="style.csl"] | Help: make pandoc_run HELP=1
 	if [ -n "$(HELP)" ]; then
-		$(PANDOC_SCRIPT) help
+		"$(PANDOC_SCRIPT)" help
 	else
-		chmod +x $(PANDOC_SCRIPT)
-		$(PANDOC_SCRIPT) "$(INPUT_FILES)" "$(OUTPUT_FILE)" \
+		chmod +x "$(PANDOC_SCRIPT)"
+		"$(PANDOC_SCRIPT)" "$(INPUT_FILES)" "$(OUTPUT_FILE)" \
 			"$(TITLE_PAGE)" "$(TEMPLATE)" "$(FOOTER_TEXT)" \
 			"$(TOC_TITLE)" "$(LANGUAGE)" "$(NUMBER_SECTIONS)" \
 			"$(BIBLIOGRAPHY)" "$(CSL)" \
@@ -49,7 +52,7 @@ pandoc_run:  ## Convert MD to PDF using pandoc. Usage: dir=docs/en && make pando
 writeup:  ## Build writeup PDF. Usage: make writeup WRITEUP_DIR=docs/write-up/topic [LANGUAGE=de-DE] [SKIP_CONTENT=1] [SKIP_PUML=1]
 	if [ -z "$(SKIP_CONTENT)" ]; then
 		echo "=== Generating writeup content with Claude Code teams ==="
-		$(MAKE) writeup_generate
+		$(SELF_MAKE) writeup_generate || exit 1
 	fi
 	if [ -z "$(SKIP_PUML)" ]; then
 		echo "=== Regenerating PlantUML diagrams ==="
@@ -60,8 +63,10 @@ writeup:  ## Build writeup PDF. Usage: make writeup WRITEUP_DIR=docs/write-up/to
 		done
 	fi
 	echo "=== Building writeup PDF ==="
-	$(MAKE) pandoc_run \
-		INPUT_FILES="$$(printf '%s\036' $(WRITEUP_DIR)/01_*.md $(WRITEUP_DIR)/0[2-8]_*.md $(WRITEUP_DIR)/09b_*.md $(WRITEUP_DIR)/10_*.md $(WRITEUP_DIR)/11_*.md)" \
+	chapters=$$(for f in $(WRITEUP_DIR)/01_*.md $(WRITEUP_DIR)/0[2-8]_*.md $(WRITEUP_DIR)/09b_*.md $(WRITEUP_DIR)/10_*.md $(WRITEUP_DIR)/11_*.md; do [ ! -f "$$f" ] || printf '%s\036' "$$f"; done)
+	[ -n "$$chapters" ] || { echo "ERROR: no chapters in $(WRITEUP_DIR)" >&2; exit 1; }
+	$(SELF_MAKE) pandoc_run \
+		INPUT_FILES="$$chapters" \
 		OUTPUT_FILE="$(WRITEUP_OUTPUT)" \
 		BIBLIOGRAPHY="$(WRITEUP_BIB)" \
 		CSL="$(WRITEUP_CSL)" \
@@ -69,7 +74,7 @@ writeup:  ## Build writeup PDF. Usage: make writeup WRITEUP_DIR=docs/write-up/to
 		NUMBER_SECTIONS="true" \
 		LIST_OF_FIGURES="true" \
 		LIST_OF_TABLES="false" \
-		UNNUMBERED_TITLE="true"
+		UNNUMBERED_TITLE="true" || exit 1
 	echo "=== Writeup PDF: $(WRITEUP_OUTPUT) ==="
 
 # Generate writeup content using CC teams + /generating-writeup skill.
@@ -103,4 +108,4 @@ help:  ## Show available recipes
 			sub(/:/, "", recipe); \
 			printf "  \033[36m%-22s\033[0m %s\n", recipe, substr($$0, RSTART + 3, RLENGTH) \
 		} \
-	}' $(MAKEFILE_LIST)
+	}' "$(PLUGIN_ROOT)Makefile"

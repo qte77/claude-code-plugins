@@ -66,7 +66,7 @@
       "name": "docs-generator",
       "source": "./plugins/docs-generator",
       "description": "Document generation for writeups, tech specs (ADR/RFC/design docs), and reports with optional pandoc PDF export",
-      "version": "1.0.8"
+      "version": "1.0.9"
     },
     {
       "name": "ralph",
@@ -84,13 +84,13 @@
       "name": "workspace-setup",
       "source": "./plugins/workspace-setup",
       "description": "Deploys workspace rules, statusline, governance files, base settings, and read-once deduplication hook",
-      "version": "1.13.0"
+      "version": "1.13.1"
     },
     {
       "name": "workspace-sandbox",
       "source": "./plugins/workspace-sandbox",
       "description": "Deploys workspace rules, statusline script, eased sandbox settings, and read-once deduplication hook",
-      "version": "1.11.0"
+      "version": "1.11.1"
     },
     {
       "name": "docs-governance",

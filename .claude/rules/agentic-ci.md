@@ -42,7 +42,7 @@ This covers every branch or commit that such a job made, whoever opened the PR.
   can run unreviewed code. This overrides any rule that says to update branches.
 - **Your own fix commit is unchecked,** because the allow-list ran only when the job made the branch. Check the
   paths and modes again, and get both approvals for the new head before you push it. If the old head was
-  approved, reviewing the delta is enough.
+  approved, the AI review may then cover only the delta.
 - **Never approve the environment deployment** that releases the key. That is the owner's step.
 
 ## Why

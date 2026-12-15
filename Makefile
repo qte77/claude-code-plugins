@@ -137,7 +137,7 @@ check_sync:  ## Verify all copies are in sync with .claude/ SoT
 
 validate:  ## Validate all plugins (structure + JSON syntax)
 	echo "Validating plugin structure ..."
-	claude plugin validate .
+	claude plugin validate . --strict  # warnings fail too, such as an unquoted plugin path in a hook
 	echo ""
 	echo "Checking JSON syntax ..."
 	find . -name '*.json' -not -path './.git/*' -not -path '*/node_modules/*' \

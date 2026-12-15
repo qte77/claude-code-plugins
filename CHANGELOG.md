@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   workflow's `env`; it checks the lockfile weekly and opens the bump PR
   for releases at least 7 days old. The install skips npm's install scripts and runs the CLI's own one by
   name, because npm 12 blocks them by default, and the job's checkout no longer keeps the token.
+- **`make validate` is strict**: plugin warnings now fail it, for example a hook command with an unquoted
+  `${CLAUDE_PLUGIN_ROOT}`.
 - **README compatibility line**: points to the pinned Claude Code version instead of repeating it, so a
   Dependabot bump does not leave it stale.
 
@@ -34,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `${CLAUDE_PLUGIN_ROOT}`. Before, none of them ran when the path contained a space. Patch bumps: cc-meta 1.20.1,
   docs-generator 1.0.8, embedded-dev 1.2.8, gha-dev 1.3.1, go-dev 1.0.6, market-research 1.0.6,
   python-dev 2.1.10, rust-dev 1.1.2, typescript-dev 1.1.4.
+- **docs-generator** 1.0.9: the PDF commands in the skill work as written. Before, the plugin path was not filled
+  in, `$$dir` became a process id, a space in the plugin path broke the Makefile, and `make writeup` reported
+  success without building a PDF. `make writeup` also skips optional chapters that do not exist.
+- **workspace-setup** 1.13.1, **workspace-sandbox** 1.11.1: the `agentic-ci` rule says that after a fix only the
+  AI review may be limited to the delta. The owner's approval is still needed for the new head.
 - **JSON check in `make validate`**: it now fails on a broken JSON file and names it. Before, `find` ignored
   the exit code of the check, so the target printed the error and still passed.
 
