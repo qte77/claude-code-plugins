@@ -138,7 +138,7 @@ validate:  ## Validate all plugins (structure + JSON syntax)
 	claude plugin validate .
 	echo ""
 	echo "Checking JSON syntax ..."
-	find . -name '*.json' -not -path './.git/*' -not -path './node_modules/*' \
+	find . -name '*.json' -not -path './.git/*' -not -path '*/node_modules/*' \
 		-exec sh -c 'python3 -m json.tool "$$1" > /dev/null' _ {} \;
 	echo "All JSON files valid."
 

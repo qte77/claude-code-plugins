@@ -14,5 +14,8 @@ site/
 # Personal Claude Code settings, never shared
 .claude/settings.local.json
 
+# npm installs, e.g. in .github/claude-code/
+node_modules/
+
 # Python bytecode
 __pycache__/

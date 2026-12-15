@@ -16,7 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **PR gate CLI pin**: `make validate` in CI now runs Claude Code 2.1.347 (was 2.1.312), installed with `npm ci`
   from the new lockfile in `.github/claude-code/`. Dependabot did not read the old pin, a version in the
   workflow's `env`; it checks the lockfile weekly and opens the bump PR
-  for releases at least 7 days old.
+  for releases at least 7 days old. The install skips npm's install scripts and runs the CLI's own one by
+  name, because npm 12 blocks them by default, and the job's checkout no longer keeps the token.
 
 ## [4.0.0] - 2026-12-15
 
