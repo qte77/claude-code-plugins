@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `${CLAUDE_PLUGIN_ROOT}`. Before, none of them ran when the path contained a space. Patch bumps: cc-meta 1.20.1,
   docs-generator 1.0.8, embedded-dev 1.2.8, gha-dev 1.3.1, go-dev 1.0.6, market-research 1.0.6,
   python-dev 2.1.10, rust-dev 1.1.2, typescript-dev 1.1.4.
+- **JSON check in `make validate`**: it now fails on a broken JSON file and names it. Before, `find` ignored
+  the exit code of the check, so the target printed the error and still passed.
 
 ## [4.0.0] - 2026-12-15
 
