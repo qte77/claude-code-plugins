@@ -6,7 +6,7 @@ argument-hint: "[topic] [template] [citation-style]"
 metadata:
   intended-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
   stability: stable
-  content-hash: sha256:f1ce2c73bcf20f805412255b04926f72823df5f0ec1c342d28fab3fbe52f419e
+  content-hash: sha256:8ea834c1895982957c4775d47b9be10b3f046f397483f23449275e632f6d96c4
 ---
 
 # Writeup Generation
@@ -31,7 +31,7 @@ support. IEEE `[1]` style by default. PDF export via pandoc is optional.
 ## Additional Resources
 
 - Templates: [project-report-IMRaD/](templates/project-report-IMRaD/) | [technical-doc/](templates/technical-doc/)
-- Setup help: `make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" setup_pdf_converter HELP`
+- Setup help: `make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" setup_pdf_converter HELP=1`
 - Pandoc help: `make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" pandoc_run HELP=1`
 
 ## Citation Styles

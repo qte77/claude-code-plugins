@@ -28,7 +28,7 @@ SKIP_PUML ?=
 SKIP_CONTENT ?= 1
 WRITEUP_TIMEOUT ?= 600
 
-setup_pdf_converter:  ## Setup PDF converter tools. Usage: make setup_pdf_converter CONVERTER=pandoc | For help: make setup_pdf_converter HELP
+setup_pdf_converter:  ## Setup PDF converter tools. Usage: make setup_pdf_converter CONVERTER=pandoc | For help: make setup_pdf_converter HELP=1
 	if [ -n "$(HELP)" ] || [ "$(origin HELP)" = "command line" ]; then
 		"$(PDF_CONVERTER_SCRIPT)" help
 	else

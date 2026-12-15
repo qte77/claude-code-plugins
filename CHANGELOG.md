@@ -37,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   docs-generator 1.0.8, embedded-dev 1.2.8, gha-dev 1.3.1, go-dev 1.0.6, market-research 1.0.6,
   python-dev 2.1.10, rust-dev 1.1.2, typescript-dev 1.1.4.
 - **docs-generator** 1.0.9: the PDF commands in the skill work as written. Before, the plugin path was not filled
-  in, `$$dir` became a process id, a space in the plugin path broke the Makefile, and `make writeup` reported
+  in, `$$dir` became a process id, the setup help command would have started the installer (it is `HELP=1` now),
+  a space in the plugin path broke the Makefile, and `make writeup` reported
   success without building a PDF. `make writeup` also skips optional chapters that do not exist.
 - **workspace-setup** 1.13.1, **workspace-sandbox** 1.11.1: the `agentic-ci` rule says that after a fix only the
   AI review may be limited to the delta. The owner's approval is still needed for the new head.
