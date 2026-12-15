@@ -139,7 +139,7 @@ validate:  ## Validate all plugins (structure + JSON syntax)
 	echo ""
 	echo "Checking JSON syntax ..."
 	find . -name '*.json' -not -path './.git/*' -not -path '*/node_modules/*' \
-		-exec sh -c 'python3 -m json.tool "$$1" > /dev/null' _ {} \;
+		-exec sh -c 'rc=0; for f; do python3 -m json.tool "$$f" > /dev/null || { echo "ERROR: invalid JSON: $$f" >&2; rc=1; }; done; exit $$rc' _ {} +  # with \; find ignores the exit code
 	echo "All JSON files valid."
 
 lint_md:  ## Lint all markdown exactly like CI (FIX=1 to auto-fix)

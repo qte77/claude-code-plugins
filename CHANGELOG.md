@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for releases at least 7 days old. The install skips npm's install scripts and runs the CLI's own one by
   name, because npm 12 blocks them by default, and the job's checkout no longer keeps the token.
 
+### Fixed
+
+- **JSON check in `make validate`**: it now fails on a broken JSON file and names it. Before, `find` ignored
+  the exit code of the check, so the target printed the error and still passed.
+
 ## [4.0.0] - 2026-12-15
 
 ### Added
