@@ -1,0 +1,1 @@
+../../../.claude/rules/agentic-ci.md

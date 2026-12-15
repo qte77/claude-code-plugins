@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **workspace-setup** 1.13.0, **workspace-sandbox** 1.11.0: shared rule `agentic-ci`. CI jobs that run an
+  agent are allowed with fixed controls (two jobs, a spend-limited key in a protected environment, pinned
+  tools, tier 3 review), and sessions leave an agent-written PR alone until an AI tier 3 review has approved
+  its current head and the owner has agreed.
+
 ### Changed
 
 - **PR gate CLI pin**: `make validate` in CI now runs Claude Code 2.1.347 (was 2.1.312), installed with `npm ci`
