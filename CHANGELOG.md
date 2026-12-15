@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   for releases at least 7 days old. The install skips npm's install scripts and runs the CLI's own one by
   name, because npm 12 blocks them by default, and the job's checkout no longer keeps the token.
 - **`make validate` is strict**: plugin warnings now fail it, for example a hook command with an unquoted
-  `${CLAUDE_PLUGIN_ROOT}`.
+  `${CLAUDE_PLUGIN_ROOT}`. It also checks the content hashes of stable skills, which only CI did before.
 - **README compatibility line**: points to the pinned Claude Code version instead of repeating it, so a
   Dependabot bump does not leave it stale.
 

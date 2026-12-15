@@ -135,7 +135,7 @@ check_sync:  ## Verify all copies are in sync with .claude/ SoT
 # MARK: quality
 
 
-validate:  ## Validate all plugins (structure + JSON syntax)
+validate:  ## Validate all plugins (structure + JSON syntax + stable skill hashes)
 	echo "Validating plugin structure ..."
 	claude plugin validate . --strict  # warnings fail too, such as an unquoted plugin path in a hook
 	echo ""
@@ -143,6 +143,9 @@ validate:  ## Validate all plugins (structure + JSON syntax)
 	find . -name '*.json' -not -path './.git/*' -not -path '*/node_modules/*' \
 		-exec sh -c 'rc=0; for f; do python3 -m json.tool "$$f" > /dev/null || { echo "ERROR: invalid JSON: $$f" >&2; rc=1; }; done; exit $$rc' _ {} +  # with \; find ignores the exit code
 	echo "All JSON files valid."
+	echo ""
+	echo "Checking the content hashes of stable skills ..."
+	bash .github/scripts/compute-skill-hashes.sh --check
 
 lint_md:  ## Lint all markdown exactly like CI (FIX=1 to auto-fix)
 	npx --yes $(MDL_CLI2) $(if $(FIX),--fix) '*.{md,markdown}'  # .markdownlint-cli2.jsonc adds **/*.md
