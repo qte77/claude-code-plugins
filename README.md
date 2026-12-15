@@ -8,7 +8,7 @@ Browse the plugin docs at **[qte77.github.io/claude-code-plugins](https://qte77.
 (rebuilt from the READMEs on every push to `main`).
 
 **Compatibility:** plugin structure is validated by `make validate` on every pull request,
-with the Claude Code version pinned in [`.github/claude-code/package.json`](.github/claude-code/package.json).
+with the Claude Code version pinned in [`.github/claude-code/package.json`](https://github.com/qte77/claude-code-plugins/blob/main/.github/claude-code/package.json).
 That pin is the single tested-against statement; skills carry no per-skill CC version field.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
