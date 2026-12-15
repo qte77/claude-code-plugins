@@ -40,13 +40,18 @@ jobs:
       DISABLE_AUTOUPDATER: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # a Dependabot bump runs new upstream code below
       - name: Install the pinned Claude Code CLI
         # npm ci checks the lockfile's integrity hashes; Dependabot bumps the version there.
+        # npm 12 blocks dependency install scripts by default, so run the one needed by name:
+        # install.cjs puts the native binary in place of the package's stub.
         # Outside the checkout, because make validate reads every JSON file below it.
         run: |
           mkdir "$RUNNER_TEMP/claude-code"
           cp .github/claude-code/package.json .github/claude-code/package-lock.json "$RUNNER_TEMP/claude-code/"
-          npm ci --prefix "$RUNNER_TEMP/claude-code"
+          npm ci --ignore-scripts --prefix "$RUNNER_TEMP/claude-code"
+          node "$RUNNER_TEMP/claude-code/node_modules/@anthropic-ai/claude-code/install.cjs"
           echo "$RUNNER_TEMP/claude-code/node_modules/.bin" >> "$GITHUB_PATH"
       - run: claude --version
       - run: make validate
