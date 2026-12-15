@@ -10,3 +10,12 @@ updates:
       github-actions:
         patterns:
           - "*"
+  # The Claude Code CLI version that pr-gate.yaml installs.
+  - package-ecosystem: npm
+    directory: /.github/claude-code
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
