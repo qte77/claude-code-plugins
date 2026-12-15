@@ -6,7 +6,7 @@ argument-hint: "[topic] [template] [citation-style]"
 metadata:
   intended-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
   stability: stable
-  content-hash: sha256:9e500bc5e5b4c840c55fdb360e80ad198953af3b1be65784df0f00ae22cbf5ad
+  content-hash: sha256:8ea834c1895982957c4775d47b9be10b3f046f397483f23449275e632f6d96c4
 ---
 
 # Writeup Generation
@@ -31,8 +31,8 @@ support. IEEE `[1]` style by default. PDF export via pandoc is optional.
 ## Additional Resources
 
 - Templates: [project-report-IMRaD/](templates/project-report-IMRaD/) | [technical-doc/](templates/technical-doc/)
-- Setup help: `make -f $CLAUDE_PLUGIN_ROOT/Makefile setup_pdf_converter HELP`
-- Pandoc help: `make -f $CLAUDE_PLUGIN_ROOT/Makefile pandoc_run HELP=1`
+- Setup help: `make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" setup_pdf_converter HELP=1`
+- Pandoc help: `make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" pandoc_run HELP=1`
 
 ## Citation Styles
 
@@ -51,27 +51,27 @@ If pandoc and LaTeX are installed, generate PDF using the bundled Makefile:
 
 ```bash
 dir=docs/write-up/<topic> && \
-make -f $CLAUDE_PLUGIN_ROOT/Makefile pandoc_run \
-  INPUT_FILES="$$(printf '%s\036' $$dir/*.md)" \
-  OUTPUT_FILE="$$dir/output.pdf" \
-  BIBLIOGRAPHY="$$dir/09a_bibliography.bib"
+make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" pandoc_run \
+  INPUT_FILES="$(printf '%s\036' $dir/*.md)" \
+  OUTPUT_FILE="$dir/output.pdf" \
+  BIBLIOGRAPHY="$dir/09a_bibliography.bib"
 ```
 
 With custom citation style:
 
 ```bash
 dir=docs/write-up/<topic> && \
-make -f $CLAUDE_PLUGIN_ROOT/Makefile pandoc_run \
-  INPUT_FILES="$$(printf '%s\036' $$dir/*.md)" \
-  OUTPUT_FILE="$$dir/output.pdf" \
-  BIBLIOGRAPHY="$$dir/09a_bibliography.bib" \
-  CSL="$CLAUDE_PLUGIN_ROOT/scripts/writeup/citation-styles/apa.csl"
+make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" pandoc_run \
+  INPUT_FILES="$(printf '%s\036' $dir/*.md)" \
+  OUTPUT_FILE="$dir/output.pdf" \
+  BIBLIOGRAPHY="$dir/09a_bibliography.bib" \
+  CSL="${CLAUDE_PLUGIN_ROOT}/scripts/writeup/citation-styles/apa.csl"
 ```
 
 Full writeup build (content generation + PDF):
 
 ```bash
-make -f $CLAUDE_PLUGIN_ROOT/Makefile writeup \
+make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" writeup \
   WRITEUP_DIR=docs/write-up/<topic>
 ```
 
