@@ -6,7 +6,7 @@ argument-hint: "[topic] [template] [citation-style]"
 metadata:
   intended-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
   stability: stable
-  content-hash: sha256:9e500bc5e5b4c840c55fdb360e80ad198953af3b1be65784df0f00ae22cbf5ad
+  content-hash: sha256:f1ce2c73bcf20f805412255b04926f72823df5f0ec1c342d28fab3fbe52f419e
 ---
 
 # Writeup Generation
