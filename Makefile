@@ -98,10 +98,14 @@ check_sync:  ## Verify all copies are in sync with .claude/ SoT
 	@test -L plugins/workspace-sandbox/rules/unattended-execution.md || (echo "ERROR: plugins/workspace-sandbox/rules/unattended-execution.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-setup/rules/unattended-execution-ui.md || (echo "ERROR: plugins/workspace-setup/rules/unattended-execution-ui.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/rules/unattended-execution-ui.md || (echo "ERROR: plugins/workspace-sandbox/rules/unattended-execution-ui.md is not a symlink" && exit 1)
+	@test -L plugins/workspace-setup/rules/unattended-execution-arc.md || (echo "ERROR: plugins/workspace-setup/rules/unattended-execution-arc.md is not a symlink" && exit 1)
+	@test -L plugins/workspace-sandbox/rules/unattended-execution-arc.md || (echo "ERROR: plugins/workspace-sandbox/rules/unattended-execution-arc.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-setup/rules/read-discipline.md || (echo "ERROR: plugins/workspace-setup/rules/read-discipline.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-setup/rules/review-tiers.md || (echo "ERROR: plugins/workspace-setup/rules/review-tiers.md is not a symlink" && exit 1)
+	@test -L plugins/workspace-setup/rules/agentic-ci.md || (echo "ERROR: plugins/workspace-setup/rules/agentic-ci.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/rules/read-discipline.md || (echo "ERROR: plugins/workspace-sandbox/rules/read-discipline.md is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/rules/review-tiers.md || (echo "ERROR: plugins/workspace-sandbox/rules/review-tiers.md is not a symlink" && exit 1)
+	@test -L plugins/workspace-sandbox/rules/agentic-ci.md || (echo "ERROR: plugins/workspace-sandbox/rules/agentic-ci.md is not a symlink" && exit 1)
 	@test -L plugins/codebase-tools/skills/researching-codebase/references/core-principles.md || (echo "ERROR: plugins/codebase-tools/skills/researching-codebase/references/core-principles.md is not a symlink" && exit 1)
 	@test -L plugins/codebase-tools/skills/researching-codebase/references/context-management.md || (echo "ERROR: plugins/codebase-tools/skills/researching-codebase/references/context-management.md is not a symlink" && exit 1)
 	@test -L plugins/cc-meta/skills/compacting-context/references/context-management.md || (echo "ERROR: plugins/cc-meta/skills/compacting-context/references/context-management.md is not a symlink" && exit 1)
@@ -111,6 +115,8 @@ check_sync:  ## Verify all copies are in sync with .claude/ SoT
 	@test -L plugins/workspace-setup/scripts/read-once/compact.sh || (echo "ERROR: plugins/workspace-setup/scripts/read-once/compact.sh is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/scripts/read-once/hook.sh || (echo "ERROR: plugins/workspace-sandbox/scripts/read-once/hook.sh is not a symlink" && exit 1)
 	@test -L plugins/workspace-sandbox/scripts/read-once/compact.sh || (echo "ERROR: plugins/workspace-sandbox/scripts/read-once/compact.sh is not a symlink" && exit 1)
+	@test -L plugins/workspace-setup/scripts/compact-reminder.sh || (echo "ERROR: plugins/workspace-setup/scripts/compact-reminder.sh is not a symlink" && exit 1)
+	@test -L plugins/workspace-sandbox/scripts/compact-reminder.sh || (echo "ERROR: plugins/workspace-sandbox/scripts/compact-reminder.sh is not a symlink" && exit 1)
 	@diff -q plugins/python-dev/skills/implementing-python/references/python-best-practices.md plugins/python-dev/skills/reviewing-code/references/python-best-practices.md
 	@diff -q plugins/rust-dev/skills/implementing-rust/references/rust-best-practices.md plugins/rust-dev/skills/reviewing-rust/references/rust-best-practices.md
 	@diff -q plugins/go-dev/skills/implementing-go/references/go-best-practices.md plugins/go-dev/skills/reviewing-go/references/go-best-practices.md
@@ -129,14 +135,17 @@ check_sync:  ## Verify all copies are in sync with .claude/ SoT
 # MARK: quality
 
 
-validate:  ## Validate all plugins (structure + JSON syntax)
+validate:  ## Validate all plugins (structure + JSON syntax + stable skill hashes)
 	echo "Validating plugin structure ..."
-	claude plugin validate .
+	claude plugin validate . --strict  # warnings fail too, such as an unquoted plugin path in a hook
 	echo ""
 	echo "Checking JSON syntax ..."
-	find . -name '*.json' -not -path './.git/*' -not -path './node_modules/*' \
-		-exec sh -c 'python3 -m json.tool "$$1" > /dev/null' _ {} \;
+	find . -name '*.json' -not -path './.git/*' -not -path '*/node_modules/*' \
+		-exec sh -c 'rc=0; for f; do python3 -m json.tool "$$f" > /dev/null || { echo "ERROR: invalid JSON: $$f" >&2; rc=1; }; done; exit $$rc' _ {} +  # with \; find ignores the exit code
 	echo "All JSON files valid."
+	echo ""
+	echo "Checking the content hashes of stable skills ..."
+	bash .github/scripts/compute-skill-hashes.sh --check
 
 lint_md:  ## Lint all markdown exactly like CI (FIX=1 to auto-fix)
 	npx --yes $(MDL_CLI2) $(if $(FIX),--fix) '*.{md,markdown}'  # .markdownlint-cli2.jsonc adds **/*.md

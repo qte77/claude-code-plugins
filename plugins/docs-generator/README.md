@@ -33,10 +33,11 @@ Markdown writeups work without any prerequisites. For optional PDF generation:
 - [pandoc](https://pandoc.org/installing.html) with citeproc support
 - A LaTeX distribution ([TeX Live](https://tug.org/texlive/) or [MiKTeX](https://miktex.org/))
 
-Auto-install with the bundled setup script:
+Auto-install with the bundled setup script. If a tool is missing, the plugin prints this command with the
+real path when a session starts:
 
 ```bash
-make -f $CLAUDE_PLUGIN_ROOT/Makefile setup_pdf_converter
+make -f "<plugin folder>/Makefile" setup_pdf_converter
 ```
 
 ## Future Templates

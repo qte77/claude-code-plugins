@@ -11,55 +11,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- **statusline `compact@`** (workspace-setup 1.9.7, workspace-sandbox 1.7.7): now follows
-  `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (k/M suffixes, 100K minimum, capped at the model's window) and
-  puts compaction about 33K tokens below the window, instead of a fixed 16.5% of the model's
-  window. With a 200K window on a 1M model it showed `compact@84%`; it now shows `compact@17%`.
-  The 33K figure is observed (about 167K with a 200K window on Claude Code 2.1.332, and the
-  documented 967K on a native 1M window); the docs state no default buffer. Free space for the
-  colours and `!` is counted against the window.
-- **Compaction settings** (workspace-setup 1.9.6, workspace-sandbox 1.7.6): the settings templates,
-  this repo's settings, both READMEs and the unattended-execution rule now set
-  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` and no longer set `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`. The
-  1.9.5/1.7.5 revert put the percentage back; with a window set at user level it stacked to about
-  100K again. One knob, never both. Supersedes the entry below.
-- **unattended-execution rule** (workspace-setup 1.9.5, workspace-sandbox 1.7.5): reverted the
-  compaction guidance from 1.9.4/1.7.4 to `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50`. Setting
-  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` alongside the existing 50% override compacted at about
-  100K and thrashed (ai-agents-research#1159, reverted in #1161).
+- **workspace-setup** 1.13.0, **workspace-sandbox** 1.11.0: shared rule `agentic-ci`. CI jobs that run an
+  agent are allowed with fixed controls (two jobs, a spend-limited key in a protected environment, pinned
+  tools, tier 3 review), and sessions leave an agent-written PR alone until an AI tier 3 review has approved
+  its current head and the owner has agreed.
 
 ### Changed
 
-- **settings templates, `git push` ask** (workspace-setup 1.9.9, workspace-sandbox 1.7.9): the blanket
+- **settings templates, `git push` ask** (workspace-setup 1.14.0, workspace-sandbox 1.12.0): the blanket
   `Bash(git push:*)` ask is replaced by asks for the risky forms only: no refspec or `HEAD` (the current
   branch, also with options after `HEAD` or after `origin`), `main` or `master` by name, `:main`,
   `refs/heads/main`, force (`--force*`, `-f`, `-uf`), a `+` refspec, `--delete`, `-d`, `--prune`,
   `--mirror`, `--all`, any quoted, `$` or backtick operand, and `git -C`, `git -c`, `--git-dir`,
   `--work-tree` before `push`. A push that names a feature branch (`git push -u origin feat/x`) no longer
   matches an ask rule, so the permission mode decides; with sandbox auto-allow it runs without a prompt.
-  The asks are a denylist with known gaps, not a guard. The guard is server-side rulesets on the default
-  branch: planned, applied by the owner, and covering only the qte77 repos that are not forks, with 4
-  private repos excluded from the pull-request rule. `.claude/scripts/push-ask-test.py` checks the rules
-  against a model of the matcher in CI. The setup hooks merge only `allow`, so an existing
-  `.claude/settings.json` keeps its old ask; only fresh deploys get the change.
-- **unattended-execution rule** (workspace-setup 1.9.8, workspace-sandbox 1.7.8): new Context
-  economy bullet "Scripts go in files": scripts, probes and multi-line edits are written to a file
-  with the Write tool and run from there, never as heredocs, here-strings or multi-line inline code
-  on the Bash line (overrides the harness hint to use heredocs). Promoted from `AGENT_LEARNINGS.md`.
-- **docs-governance** 1.6.6: `make sync` pulled the current qte77 doc-structure canon into the
-  CONTRIBUTING templates (the AGENTS.md row drops "`CLAUDE.md` loads the same"); the workspace-setup
-  and workspace-sandbox governance copies follow.
-- Re-pinned the qte77/.github reusable workflows (`bump-version.yml`, `publish-release.yml`, `tag-release.yml`) from v0.1.2 to the v0.1.3 tag commit: the bump stops when the base branch moved after its checkout (qte77/.github#82); Release notes drop a trailing `---` separator (qte77/.github#84)
-- **unattended-execution rule** (workspace-setup 1.9.4, workspace-sandbox 1.7.4): trimmed from 10.3 KB to
-  5.9 KB, as the rule loads on every request. The UI e2e section moved to the path-scoped
-  `unattended-execution-ui.md`. Compaction guidance now sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`
-  and warns against combining it with `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50` (compacts at 100K). The
-  settings templates still set the 50% override; follow-up.
+  The asks are a denylist with known gaps, not a guard. The guard is a server-side ruleset on the default
+  branch, which a new or forked repo does not have until its owner adds one.
+  `.claude/scripts/push-ask-test.py` checks the rules against a model of the matcher in CI. The setup hooks
+  merge only `allow`, so an existing `.claude/settings.json` keeps its old ask; only fresh deploys get the
+  change.
+- **PR gate CLI pin**: `make validate` in CI now runs Claude Code 2.1.347 (was 2.1.312), installed with `npm ci`
+  from the new lockfile in `.github/claude-code/`. Dependabot did not read the old pin, a version in the
+  workflow's `env`; it checks the lockfile weekly and opens the bump PR
+  for releases at least 7 days old. The install skips npm's install scripts and runs the CLI's own one by
+  name, because npm 12 blocks them by default, and the job's checkout no longer keeps the token.
+- **`make validate` is strict**: plugin warnings now fail it, for example a hook command with an unquoted
+  `${CLAUDE_PLUGIN_ROOT}`. It also checks the content hashes of stable skills, which only CI did before.
+- **README compatibility line**: points to the pinned Claude Code version instead of repeating it, so a
+  Dependabot bump does not leave it stale.
+
+### Fixed
+
+- **Hook commands with a space in the plugin path**: the hooks of nine more plugins quote
+  `${CLAUDE_PLUGIN_ROOT}`. Before, none of them ran when the path contained a space. Patch bumps: cc-meta 1.20.1,
+  docs-generator 1.0.8, embedded-dev 1.2.8, gha-dev 1.3.1, go-dev 1.0.6, market-research 1.0.6,
+  python-dev 2.1.10, rust-dev 1.1.2, typescript-dev 1.1.4.
+- **docs-generator** 1.0.9: the PDF commands in the skill work as written. Before, the plugin path was not filled
+  in, `$$dir` became a process id, the setup help command would have started the installer (it is `HELP=1` now),
+  a space in the plugin path broke the Makefile, and `make writeup` reported
+  success without building a PDF. `make writeup` also skips optional chapters that do not exist.
+- **workspace-setup** 1.13.1, **workspace-sandbox** 1.11.1: the `agentic-ci` rule says that after a fix only the
+  AI review may be limited to the delta. The owner's approval is still needed for the new head.
+- **JSON check in `make validate`**: it now fails on a broken JSON file and names it. Before, `find` ignored
+  the exit code of the check, so the target printed the error and still passed.
+
+## [4.0.0] - 2026-12-15
 
 ### Added
 
+- **gha-dev** 1.3.0: `scripts/merge-pinned.py`, the serial squash-merge lane pinned to each PR's reviewed
+  head, with unit tests. It updates a behind branch once on strict repos and accepts the new head only as a
+  merge of the reviewed head with a base commit. It judges the checks itself (required contexts by name and
+  app id, every check green, no GitHub Actions suite still queued, the diff matching the reviewed one per
+  file and in order, both diffs read as bytes at their pinned commits; a line inside a change block
+  without a hunk prefix stops it), stops when no check is expected at all, and stops on workflow runs that
+  failed before
+  any job unless
+  `--allow-jobless-failures` is given (seen on bot-opened PRs, where only CodeFactor reports and the merge
+  state is UNSTABLE). `--dry-run` decides without changing anything. The `test-check-mechanical-pr`
+  workflow now runs every `test_*.py` in `plugins/gha-dev/scripts`.
+- **Post-compaction reminder** (workspace-setup 1.10.0, workspace-sandbox 1.8.0): a `SessionStart` hook with
+  matcher `compact` (`.claude/scripts/compact-reminder.sh`) points to the newest `docs/plans/` file and
+  restates the standing rules once after each compaction, instead of on every prompt.
+- **cc-meta owner commands** (cc-meta 1.20.0): `/cc-meta:go`, `/cc-meta:done`, `/cc-meta:wrap` and `/cc-meta:salvage`,
+  owner-only (`disable-model-invocation: true`) shortcuts for the most frequent session prompts:
+  proceed under the rules, close out a task, wrap up a session, salvage background tasks.
 - **provenance-first rule**: `.claude/rules/provenance-first.md`, for products that show figures or
   facts from outside sources. A model never produces the figure itself (a source or no answer), every
   shown fact carries its source link, check date and terms, and kinds the source keeps apart are never
@@ -95,7 +113,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the `schedule` option: `weekly` (default), `daily`, `monthly`, `session-start`, `session-end`, `compact` or
   `off`; `mode` `auto` (Claude runs it) or `remind` (reminder only). Schedule tests run in CI.
 
+- **CI: read-once tests** (`.github/workflows/test-read-once.yaml`): runs `.claude/scripts/read-once/test.sh` on PRs
+  that touch the read-once hook, so a regression fails before merge (plan 0001 row 36, from the #293 review).
+- **rules/ci-status-checks.md**: a required check that never reports (app not enabled, or a run
+  stuck "in progress") blocks merge and auto-merge for good; confirm a check reports before
+  requiring it. `workspace-setup` 1.7.4, `workspace-sandbox` 1.5.4.
+- **rust-dev** 1.1.0: best-practices reference gains sections on manifest lints, hostile-input tests,
+  dependency checks, WebAssembly and determinism (integer state, no `HashMap` iteration, golden hash
+  native and in wasm, `u64` as signed `BigInt`), and a table of canonical sources; the pre-commit
+  checklist gains two items. Reviewing copy synced.
+- **Shared rules** (`unattended-execution.md`): never write operator commands (protection-bypass
+  merge flags, token-unsetting wrappers) into repo files; keep them in private memory. Patch bumps:
+  workspace-setup (1.7.3), workspace-sandbox (1.5.3).
+
+- **cc-meta** (1.17.0, #48): `synthesizing-cc-bigpicture` reads `goals.json` from a local qte77/qte77
+  checkout and renders a Goal Progress section (one line when no goals are defined).
+- **cc-meta** (1.18.0, #126): Stop hook reminds you once per session to run `/handing-off-session`
+  when the working tree has uncommitted changes (`systemMessage`, no token cost; disable with
+  `CC_META_HANDOFF_REMINDER=0`).
+- **sh-dev** (1.0.0, #127): new plugin — `implementing-shell` (Bash conventions, ShellCheck) and
+  `testing-shell` (BATS). **gha-dev** (1.2.6): lists sh-dev as a companion and points its BATS section
+  at it.
+- **CI**: new `PR Gate` workflow runs `mkdocs build --strict`, `make check_sync` and `make validate`
+  on every PR (#247).
+- **CI**: the docs deploy verifies the live GitHub Pages URL (index 200 and `build.txt` equal to the
+  commit SHA, with retry) and fails on an error or a stale page (#248).
+
 ### Changed
+
+- **Settings templates guard AGENTS.md and deny edits to CLAUDE.md, CODEX.md and GEMINI.md**
+  (workspace-setup 1.12.0, workspace-sandbox 1.10.0): in `settings-base.json` and
+  `settings-sandbox.json` the `ask` entry `Edit(CLAUDE.md)` becomes `Edit(AGENTS.md)`, because the
+  estate is retiring CLAUDE.md files in favour of AGENTS.md. `deny` gains `Edit(CLAUDE.md)`,
+  `Edit(CODEX.md)` and `Edit(GEMINI.md)`, so the built-in file tools cannot create or edit those
+  files (Edit rules also cover Write). A bare filename matches at any depth under the working
+  directory, so nested copies are covered too. `Bash(mv:*)` stays in `ask`: neither plugin ships
+  an `mv` guard hook, so the prompt is the only check on moves in a fresh copy. Only new copies of the templates change. The setup
+  script copies a template only when no `.claude/settings.json` exists, skips a git-tracked one,
+  and otherwise merges only `permissions.allow`, so existing settings files keep their current
+  `ask` and `deny` lists.
+
+- **unattended-execution rule split** (workspace-setup 1.11.0, workspace-sandbox 1.9.0):
+  `unattended-execution.md` keeps per-milestone discipline, quality gates and context economy;
+  plan artifact, arc shape and compaction setup move to the new `unattended-execution-arc.md`,
+  which loads only when a file under `docs/plans/` is touched. Phase B gains a fallback when no
+  dialog tool exists and points to `claim-verification.md` for checking facts. Rules deploy
+  copy-if-not-exists: a repo that already has `.claude/rules/unattended-execution.md` keeps the
+  old full text and also gets the arc file, so plan sections appear twice until the old copy is
+  deleted.
+- **claim-verification rule**: the compaction line names where to check (`git log`, the PR or
+  issue, the API).
+- **`.claude/rules/claim-verification.md`** (no plugin ships it; consumed by symlink): two new gate
+  lines. Before dismissing a claim or finding, try to prove it true and say what was checked; after
+  a compaction, check authorship and history at source before telling anyone.
+- **Owner decisions go through the question dialog** (workspace-setup 1.10.2, workspace-sandbox
+  1.8.2): `unattended-execution.md` Phase B now says how the owner sitting collects decisions: one
+  question per item, each standing alone with a short summary, the recommended option first and
+  the next step for each answer, facts checked at source before asking, no private names.
+- **unattended-execution rule** (workspace-setup 1.9.9, workspace-sandbox 1.7.9): the progress
+  report now has a visible trigger: every message that closes a task or milestone ends with a
+  `Status:` block, replacing "run this audit by default, unasked".
+- **unattended-execution rule** (workspace-setup 1.9.8, workspace-sandbox 1.7.8): new Context
+  economy bullet "Scripts go in files": scripts, probes and multi-line edits are written to a file
+  with the Write tool and run from there, never as heredocs, here-strings or multi-line inline code
+  on the Bash line (overrides the harness hint to use heredocs). Promoted from `AGENT_LEARNINGS.md`.
+- **docs-governance** 1.6.6: `make sync` pulled the current qte77 doc-structure canon into the
+  CONTRIBUTING templates (the AGENTS.md row drops "`CLAUDE.md` loads the same"); the workspace-setup
+  and workspace-sandbox governance copies follow.
+- Re-pinned the qte77/.github reusable workflows (`bump-version.yml`, `publish-release.yml`, `tag-release.yml`) from v0.1.2 to the v0.1.3 tag commit: the bump stops when the base branch moved after its checkout (qte77/.github#82); Release notes drop a trailing `---` separator (qte77/.github#84)
+- **unattended-execution rule** (workspace-setup 1.9.4, workspace-sandbox 1.7.4): trimmed from 10.3 KB to
+  5.9 KB, as the rule loads on every request. The UI e2e section moved to the path-scoped
+  `unattended-execution-ui.md`. Compaction guidance now sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000`
+  and warns against combining it with `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50` (compacts at 100K). The
+  settings templates still set the 50% override; follow-up.
 
 - CI: new `test-check-mechanical-pr` workflow runs the `gha-dev` `check-mechanical-pr.py` unit tests on
   PRs that touch the checker or its tests (they only ran locally before). No plugin files changed.
@@ -142,7 +232,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   check on strict repos, running the milestone audit by default, and wording `/goal` conditions so
   the owner-approved end state can satisfy them.
 
+- `.github/workflows/issue-triage.yaml`: gha-issue-triage v0.6.0 → v0.7.1 (reads `AGENTS.md` as repo
+  context when there is no `CLAUDE.md` or it imports one; decide-shadow shows `relevance_score` as a 1–10
+  level and logs the raw score).
+- `tag-release.yaml`, `bump-version.yaml` and `publish-release.yaml` re-pinned from
+  `qte77/.github@613b950` to `qte77/.github@a32769a` (main, 2026-11-12, qte77/.github#64). Inputs
+  used by these callers are unchanged at the new pin.
+- Release workflows (`bump-version.yaml`, `tag-release.yaml`, `publish-release.yaml`) re-pinned to the `qte77/.github` v0.1.2 tag commit in tag form (`@aeef158f…  # v0.1.2`), so Dependabot can follow qte77/.github releases (#316). The called files are unchanged except `bump-version`, which gains the optional `scriv_pin` input (not used here).
+
+- Per-skill `last-verified-cc-version` removed from 22 SKILL.md files; the README **Compatibility**
+  line is the single tested-against statement (#187). Patch bumps: backend-design, cc-meta,
+  codebase-tools, docs-generator, embedded-dev, makefile-core, mas-design, python-dev, rag-core,
+  tdd-core, website-audit.
+- **website-audit** (1.2.9): `verifying-design-canvas` describes its verified-example reference
+  by role instead of naming the project.
+
+### Removed
+
+- **Breaking, cc-meta** (1.19.0, #157, #267): the `orchestrating-parallel-workers` skill is removed.
+  Anything that invokes it by name should use the Agent tool's native parallel and background
+  dispatch, which covers the same work. **planning** (1.1.2): `triaging-issues` no longer points
+  to it.
+
 ### Fixed
+
+- **Hook commands quote the plugin path** (workspace-setup 1.10.1, workspace-sandbox 1.8.1): the
+  setup and read-once hook commands now quote `${CLAUDE_PLUGIN_ROOT}`, as the post-compaction
+  reminder already does, so they run when the plugin is installed under a path with spaces.
+- **statusline `compact@`** (workspace-setup 1.9.7, workspace-sandbox 1.7.7): now follows
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW` (k/M suffixes, 100K minimum, capped at the model's window) and
+  puts compaction about 33K tokens below the window, instead of a fixed 16.5% of the model's
+  window. With a 200K window on a 1M model it showed `compact@84%`; it now shows `compact@17%`.
+  The 33K figure is observed (about 167K with a 200K window on Claude Code 2.1.332, and the
+  documented 967K on a native 1M window); the docs state no default buffer. Free space for the
+  colours and `!` is counted against the window.
+- **Compaction settings** (workspace-setup 1.9.6, workspace-sandbox 1.7.6): the settings templates,
+  this repo's settings, both READMEs and the unattended-execution rule now set
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` and no longer set `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE`. The
+  1.9.5/1.7.5 revert put the percentage back; with a window set at user level it stacked to about
+  100K again. One knob, never both. Supersedes the entry below.
+- **unattended-execution rule** (workspace-setup 1.9.5, workspace-sandbox 1.7.5): reverted the
+  compaction guidance from 1.9.4/1.7.4 to `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=50`. Setting
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` alongside the existing 50% override compacted at about
+  100K and thrashed (ai-agents-research#1159, reverted in #1161).
 
 - **gha-dev** 1.2.9: `check-mechanical-pr.py` now fails a bump to a prerelease or suffixed tag
   (`# v4.2.0` to `# v4.2.0-rc1`) and a read workflow section with no changed line, names the
@@ -184,6 +316,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CONTRIBUTING**: documents the `CF_WORKERS_AI_TOKEN` and `LLM_BASE_URL` secrets that
   `issue-triage.yaml` needs.
 
+- `.gitignore` lists `.claude/settings.local.json`, which was ignored only by the machine-wide global git ignore
+- **research-monitor** workflow: `gh issue create --label "research-sync"` failed every scheduled
+  run because the label was never created; the job now runs `gh label create research-sync --force`
+  first, so it self-heals without manual setup.
+
 ### Security
 
 - **workspace-setup** 1.9.2, **workspace-sandbox** 1.7.2: the SessionStart hook no longer edits a
@@ -217,68 +354,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directories are abandoned, not cleaned up, and may hold world-readable snapshots; remove those
   `claude-read-once-<session>` directories you own (not with a `claude-read-once-*` glob, which without
   `$XDG_RUNTIME_DIR` also matches the new `claude-read-once-<uid>` base).
-
-### Added
-
-- **CI: read-once tests** (`.github/workflows/test-read-once.yaml`): runs `.claude/scripts/read-once/test.sh` on PRs
-  that touch the read-once hook, so a regression fails before merge (plan 0001 row 36, from the #293 review).
-- **rules/ci-status-checks.md**: a required check that never reports (app not enabled, or a run
-  stuck "in progress") blocks merge and auto-merge for good; confirm a check reports before
-  requiring it. `workspace-setup` 1.7.4, `workspace-sandbox` 1.5.4.
-- **rust-dev** 1.1.0: best-practices reference gains sections on manifest lints, hostile-input tests,
-  dependency checks, WebAssembly and determinism (integer state, no `HashMap` iteration, golden hash
-  native and in wasm, `u64` as signed `BigInt`), and a table of canonical sources; the pre-commit
-  checklist gains two items. Reviewing copy synced.
-- **Shared rules** (`unattended-execution.md`): never write operator commands (protection-bypass
-  merge flags, token-unsetting wrappers) into repo files; keep them in private memory. Patch bumps:
-  workspace-setup (1.7.3), workspace-sandbox (1.5.3).
-
-### Changed
-
-- `.github/workflows/issue-triage.yaml`: gha-issue-triage v0.6.0 → v0.7.1 (reads `AGENTS.md` as repo
-  context when there is no `CLAUDE.md` or it imports one; decide-shadow shows `relevance_score` as a 1–10
-  level and logs the raw score).
-- `tag-release.yaml`, `bump-version.yaml` and `publish-release.yaml` re-pinned from
-  `qte77/.github@613b950` to `qte77/.github@a32769a` (main, 2026-11-12, qte77/.github#64). Inputs
-  used by these callers are unchanged at the new pin.
-- Release workflows (`bump-version.yaml`, `tag-release.yaml`, `publish-release.yaml`) re-pinned to the `qte77/.github` v0.1.2 tag commit in tag form (`@aeef158f…  # v0.1.2`), so Dependabot can follow qte77/.github releases (#316). The called files are unchanged except `bump-version`, which gains the optional `scriv_pin` input (not used here).
-
-### Fixed
-
-- `.gitignore` lists `.claude/settings.local.json`, which was ignored only by the machine-wide global git ignore
-- **research-monitor** workflow: `gh issue create --label "research-sync"` failed every scheduled
-  run because the label was never created; the job now runs `gh label create research-sync --force`
-  first, so it self-heals without manual setup.
-
-### Added
-
-- **cc-meta** (1.17.0, #48): `synthesizing-cc-bigpicture` reads `goals.json` from a local qte77/qte77
-  checkout and renders a Goal Progress section (one line when no goals are defined).
-- **cc-meta** (1.18.0, #126): Stop hook reminds you once per session to run `/handing-off-session`
-  when the working tree has uncommitted changes (`systemMessage`, no token cost; disable with
-  `CC_META_HANDOFF_REMINDER=0`).
-- **sh-dev** (1.0.0, #127): new plugin — `implementing-shell` (Bash conventions, ShellCheck) and
-  `testing-shell` (BATS). **gha-dev** (1.2.6): lists sh-dev as a companion and points its BATS section
-  at it.
-- **CI**: new `PR Gate` workflow runs `mkdocs build --strict`, `make check_sync` and `make validate`
-  on every PR (#247).
-- **CI**: the docs deploy verifies the live GitHub Pages URL (index 200 and `build.txt` equal to the
-  commit SHA, with retry) and fails on an error or a stale page (#248).
-
-### Changed
-
-- Per-skill `last-verified-cc-version` removed from 22 SKILL.md files; the README **Compatibility**
-  line is the single tested-against statement (#187). Patch bumps: backend-design, cc-meta,
-  codebase-tools, docs-generator, embedded-dev, makefile-core, mas-design, python-dev, rag-core,
-  tdd-core, website-audit.
-- **website-audit** (1.2.9): `verifying-design-canvas` describes its verified-example reference
-  by role instead of naming the project.
-
-### Removed
-
-- **cc-meta** (1.19.0, #157): `orchestrating-parallel-workers`, which the Agent tool's native parallel
-  and background dispatch already covers. **planning** (1.1.2): `triaging-issues` no longer points
-  to it.
 
 ## [3.9.0] - 2026-10-26
 
