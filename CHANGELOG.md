@@ -20,6 +20,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **settings templates, `git push` ask** (workspace-setup 1.14.0, workspace-sandbox 1.12.0): the blanket
+  `Bash(git push:*)` ask is replaced by asks for the risky forms only: no refspec or `HEAD` (the current
+  branch, also with options after `HEAD` or after `origin`), `main` or `master` by name, `:main`,
+  `refs/heads/main`, force (`--force*`, `-f`, `-uf`), a `+` refspec, `--delete`, `-d`, `--prune`,
+  `--mirror`, `--all`, any quoted, `$` or backtick operand, and `git -C`, `git -c`, `--git-dir`,
+  `--work-tree` before `push`. A push that names a feature branch (`git push -u origin feat/x`) no longer
+  matches an ask rule, so the permission mode decides; with sandbox auto-allow it runs without a prompt.
+  The asks are a denylist with known gaps, not a guard. The guard is a server-side ruleset on the default
+  branch, which a new or forked repo does not have until its owner adds one.
+  `.claude/scripts/push-ask-test.py` checks the rules against a model of the matcher in CI. The setup hooks
+  merge only `allow`, so an existing `.claude/settings.json` keeps its old ask; only fresh deploys get the
+  change.
 - **PR gate CLI pin**: `make validate` in CI now runs Claude Code 2.1.347 (was 2.1.312), installed with `npm ci`
   from the new lockfile in `.github/claude-code/`. Dependabot did not read the old pin, a version in the
   workflow's `env`; it checks the lockfile weekly and opens the bump PR

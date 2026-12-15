@@ -2,6 +2,7 @@ name: Test setup settings
 
 # .claude/scripts/setup-settings-test.sh covers the SessionStart hooks' settings step: a git-tracked
 # .claude/settings.json is never modified; run it on PRs that touch either hook or the test.
+# .claude/scripts/push-ask-test.py checks the templates' git push ask rules against a model of the matcher.
 
 on:
   pull_request:
@@ -12,6 +13,7 @@ on:
       - "plugins/workspace-setup/settings/**"
       - "plugins/workspace-sandbox/settings/**"
       - ".claude/scripts/setup-settings-test.sh"
+      - ".claude/scripts/push-ask-test.py"
       - ".github/workflows/test-setup-settings.yaml"
   workflow_dispatch:
 
@@ -30,3 +32,5 @@ jobs:
         run: bash .claude/scripts/setup-settings-test.sh plugins/workspace-setup plugins/workspace-setup/hooks/scripts/setup-workspace.sh
       - name: workspace-sandbox hook
         run: bash .claude/scripts/setup-settings-test.sh plugins/workspace-sandbox plugins/workspace-sandbox/hooks/scripts/setup-workspace-sandbox.sh
+      - name: git push ask rules
+        run: python3 .claude/scripts/push-ask-test.py
