@@ -7,8 +7,9 @@ Claude Code plugin marketplace — 29 plugins, 75 skills, 2 agents from producti
 Browse the plugin docs at **[qte77.github.io/claude-code-plugins](https://qte77.github.io/claude-code-plugins/)**
 (rebuilt from the READMEs on every push to `main`).
 
-**Compatibility:** plugin structure validated with Claude Code 2.1.347 (`make validate`, 2026-12-14; passes with 10 warnings, all for an unquoted `${CLAUDE_PLUGIN_ROOT}` in a hook command).
-This line is the single tested-against statement; skills carry no per-skill CC version field.
+**Compatibility:** plugin structure is validated by `make validate` on every pull request,
+with the Claude Code version pinned in [`.github/claude-code/package.json`](.github/claude-code/package.json).
+That pin is the single tested-against statement; skills carry no per-skill CC version field.
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-4.0.0-blue.svg)](CHANGELOG.md)
