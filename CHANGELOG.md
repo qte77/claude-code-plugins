@@ -61,6 +61,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **docs-generator** 1.0.11: chapter names, `WRITEUP_DIR` and the Makefile's other path and text values are taken
   as they are written. Before, make or the shell ran code in them, and a chapter `01_cost$5.md` was looked up
   as `01_cost.md`. A value such as `WRITEUP_OUTPUT='$(WRITEUP_DIR)/x.pdf'` is no longer expanded either.
+  Each value arrives as one word, so a `WRITEUP_TIMEOUT` or `CC_MODEL` of several words no longer splits, and
+  the project's `plantuml_render` gets every command-line variable as it was written.
   `make writeup` refuses a diagram whose name holds a character that a shell or make reads as code, because the
   project's `plantuml_render` recipe would run it. README and skill name that target and `SKIP_PUML=1`.
 - **workspace-setup** 1.13.1, **workspace-sandbox** 1.11.1: the `agentic-ci` rule says that after a fix only the

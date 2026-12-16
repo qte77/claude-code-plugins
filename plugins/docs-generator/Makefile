@@ -10,9 +10,10 @@
 TEXT_VALUES := INPUT_FILES OUTPUT_FILE TITLE_PAGE TEMPLATE FOOTER_TEXT TOC_TITLE LANGUAGE NUMBER_SECTIONS \
 	BIBLIOGRAPHY CSL LIST_OF_FIGURES LIST_OF_TABLES UNNUMBERED_TITLE CONVERTER CC_MODEL SKIP_PUML SKIP_CONTENT \
 	WRITEUP_DIR WRITEUP_OUTPUT WRITEUP_BIB WRITEUP_CSL WRITEUP_PUML_DIR WRITEUP_TIMEOUT
-# `override` only where the value already wins over this file, so that an assignment below still beats the environment.
+# `override` only where the plain assignment had no effect (command line, `make -e`), so that an assignment below
+# still beats the environment.
 $(foreach v,$(TEXT_VALUES),$(if $(filter command environment,$(firstword $(origin $v))),\
-	$(eval $(if $(filter-out environment,$(origin $v)),override) $v := $$(value $v))))
+	$(eval $v := $$(value $v))$(if $(filter recursive,$(flavor $v)),$(eval override $v := $$(value $v)))))
 # The project's make gets the same values and expands them once more.
 MAKEOVERRIDES := $(subst $$,$$$$,$(MAKEOVERRIDES))
 
@@ -91,7 +92,7 @@ writeup:  ## Build writeup PDF. Usage: make writeup WRITEUP_DIR=docs/write-up/to
 			[ -f "$$f" ] || continue
 			# The project's recipe puts the name into its own shell text, so quotes here cannot protect it.
 			case "$$f" in *[[:cntrl:]\"\$$\`\;\&\|\<\>\\]*)
-				printf 'ERROR: rename the diagram %s: its name holds a character that a shell or make reads as code\n' "$$f" >&2
+				printf 'ERROR: rename the diagram %s: its name holds a character that a shell or make reads as code (the generating-writeup skill lists them). SKIP_PUML=1 leaves the diagrams as they are.\n' "$$f" >&2
 				exit 1
 			esac
 			echo "  Processing $$f ..."

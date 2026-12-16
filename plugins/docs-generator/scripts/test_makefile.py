@@ -250,9 +250,32 @@ class ProjectNames(PluginCase):
     def test_folder_from_the_environment_is_taken_as_it_is(self) -> None:
         self.chapters("docs/$(shell touch pwned)")
         self.env["WRITEUP_DIR"] = "docs/$(shell touch pwned)"
-        done = self.run_make("writeup")
-        self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(self.calls()[0][1], "docs/$(shell touch pwned)/01_intro.md")
+        for makeflags, args in (("", []), ("", ["-e"]), ("e", [])):
+            with self.subTest(makeflags=makeflags, args=args):
+                self.env["MAKEFLAGS"] = makeflags
+                done = self.run_make(*args, "writeup")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.calls()[0][1], "docs/$(shell touch pwned)/01_intro.md")
+
+    def test_every_listed_value_is_text_when_the_environment_wins(self) -> None:
+        names = self.run_make("--eval=names:; $(info $(TEXT_VALUES)) @:", "names").stdout.split()
+        self.assertIn("WRITEUP_DIR", names)
+        plain = self.env
+        for name in names:
+            for makeflags, args in (("", ["-e"]), ("e", [])):
+                with self.subTest(name, makeflags=makeflags):
+                    self.env = {**plain, "MAKEFLAGS": makeflags, name: "a$(shell touch pwned)b"}
+                    done = self.run_make(*args, f"--eval=show:; $(info $({name})) @:", "show")
+                    self.assertEqual(done.stdout, "a$(shell touch pwned)b\n", done.stderr)
+
+    def test_environment_beats_a_default_in_the_file_only_with_the_make_option(self) -> None:
+        self.env["BIBLIOGRAPHY"] = "refs.bib"
+        (self.project / "refs.bib").write_text("")
+        for args, used in (([], False), (["-e"], True)):
+            with self.subTest(args=args):
+                done = self.run_make(*args, "pandoc_run", "INPUT_FILES=a.md\x1e", "OUTPUT_FILE=a.pdf")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual("--bibliography=refs.bib" in self.calls()[0], used)
 
     def test_diagram_name_with_code_is_refused(self) -> None:
         self.chapters("docs/topic")
@@ -266,6 +289,16 @@ class ProjectNames(PluginCase):
                 self.assertNotEqual(done.returncode, 0)
                 self.assertIn("rename the diagram", done.stderr)
                 self.assertEqual(self.calls(), [])
+                self.assertFalse((self.project / "rendered").exists())
+            diagram.unlink()
+        for char in '$`";&|<>\\\t\x01\x7f':
+            diagram = self.project / f"docs/arch_vis/a{char}b.puml"
+            diagram.write_text("@startuml\n@enduml\n")
+            with self.subTest(char=char):
+                done = self.run_make("writeup", "WRITEUP_DIR=docs/topic")
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("rename the diagram", done.stderr)
+                self.assertIn("SKIP_PUML=1", done.stderr)
                 self.assertFalse((self.project / "rendered").exists())
             diagram.unlink()
         (self.project / "docs/arch_vis/Über (v2).puml").write_text("@startuml\n@enduml\n")
