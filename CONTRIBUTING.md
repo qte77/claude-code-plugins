@@ -12,7 +12,7 @@ One audience per file; reference, don't duplicate. Derived from the
 | --- | --- | --- |
 | [README.md](README.md) | users / evaluators | what this is, why, how — the front door |
 | CONTRIBUTING.md (this file) | contributors | commands, conventions, this hierarchy statement |
-| [AGENTS.md](AGENTS.md) | AI agents | behavioural rules, decision frameworks (`CLAUDE.md` loads the same) |
+| [AGENTS.md](AGENTS.md) | AI agents | behavioural rules, decision frameworks |
 | [CHANGELOG.md](CHANGELOG.md) | everyone | notable changes |
 
 ## Commands
