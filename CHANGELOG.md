@@ -65,6 +65,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the project's `plantuml_render` gets every command-line variable as it was written.
   `make writeup` refuses a diagram whose name holds a character that a shell or make reads as code, because the
   project's `plantuml_render` recipe would run it. README and skill name that target and `SKIP_PUML=1`.
+- **docs-generator** 1.0.12: a chapter path or `WRITEUP_DIR` that starts with a dash is taken as a path. Before,
+  pandoc read it as an option, so `WRITEUP_DIR=--lua-filter=x` ran a project file as Lua. `make writeup` checks
+  all diagram names before the content step and before it renders the first diagram.
 - **workspace-setup** 1.13.1, **workspace-sandbox** 1.11.1: the `agentic-ci` rule says that after a fix only the
   AI review may be limited to the delta. The owner's approval is still needed for the new head.
 - **JSON check in `make validate`**: it now fails on a broken JSON file and names it. Before, `find` ignored

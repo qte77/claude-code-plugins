@@ -247,6 +247,20 @@ class ProjectNames(PluginCase):
                 self.assertIn(f"--bibliography={folder}/09a_bibliography.bib", pandoc)
                 self.assertIn(f"=== Writeup PDF: {folder}/writeup.pdf ===", done.stdout)
 
+    def test_paths_with_a_leading_dash_are_not_options(self) -> None:
+        for folder in ("--lua-filter=x", "-topic"):
+            with self.subTest(folder):
+                done = self.run_make("writeup_generate", f"WRITEUP_DIR={folder}")
+                self.assertEqual((done.returncode, done.stderr), (0, ""))
+                self.assertTrue(self.calls()[0][2].startswith(f"/generating-writeup {folder} IEEE -- "))
+                (self.project / folder / "01_intro.md").write_text("# x\n")
+                done = self.run_make("writeup", f"WRITEUP_DIR={folder}")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.calls()[0][:3], ["pandoc", f"./{folder}/01_intro.md", "-o"])
+        done = self.run_make("pandoc_run", "INPUT_FILES=a.md\x1e-b.md\x1e-\x1e", "OUTPUT_FILE=a.pdf")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.calls()[0][:5], ["pandoc", "a.md", "./-b.md", "./-", "-o"])
+
     def test_folder_from_the_environment_is_taken_as_it_is(self) -> None:
         self.chapters("docs/$(shell touch pwned)")
         self.env["WRITEUP_DIR"] = "docs/$(shell touch pwned)"
@@ -304,6 +318,32 @@ class ProjectNames(PluginCase):
         (self.project / "docs/arch_vis/Über (v2).puml").write_text("@startuml\n@enduml\n")
         self.assertEqual(self.run_make("writeup", "WRITEUP_DIR=docs/topic").returncode, 0)
         self.assertEqual((self.project / "rendered").read_text(), "docs/arch_vis/Über (v2).puml\n")
+
+    def test_diagram_names_are_checked_before_anything_runs(self) -> None:
+        self.chapters("docs/topic")
+        diagrams = self.project / "docs/arch_vis"
+        diagrams.mkdir()
+        (diagrams / "a.plantuml").write_text("@startuml\n@enduml\n")
+        (self.project / "Makefile").write_text('plantuml_render:\n\techo "$(INPUT_FILE)" >> rendered\n')
+        late = diagrams / "b$x.puml"
+        late.write_text("@startuml\n@enduml\n")
+        with self.subTest("there from the start"):
+            done = self.run_make("writeup", "WRITEUP_DIR=docs/topic", "SKIP_CONTENT=")
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("rename the diagram", done.stderr)
+            self.assertEqual(self.calls(), [], "the content step ran")
+            self.assertFalse((self.project / "rendered").exists())
+        late.unlink()
+        with self.subTest("added by the content step"):
+            (self.bin / "claude").write_text("#!/bin/sh\necho > 'docs/arch_vis/b$x.puml'\n")
+            done = self.run_make("writeup", "WRITEUP_DIR=docs/topic", "SKIP_CONTENT=")
+            self.assertTrue(late.exists())
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("rename the diagram", done.stderr)
+            self.assertFalse((self.project / "rendered").exists())
+        with self.subTest("skipped"):
+            done = self.run_make("writeup", "WRITEUP_DIR=docs/topic", "SKIP_PUML=1")
+            self.assertEqual(done.returncode, 0, done.stderr)
 
 
 if __name__ == "__main__":

@@ -73,6 +73,8 @@ CMD=(pandoc)
 # Parse record-separated input files
 IFS=$'\036' read -ra FILES <<< "$INPUT_FILES"
 for f in "${FILES[@]}"; do
+  # pandoc reads a name with a leading dash as an option, or as stdin if it is only a dash.
+  [[ "$f" == -* ]] && f="./$f"
   [[ -n "$f" ]] && CMD+=("$f")
 done
 
