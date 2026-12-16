@@ -6,7 +6,7 @@ argument-hint: "[topic] [template] [citation-style]"
 metadata:
   intended-tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
   stability: stable
-  content-hash: sha256:8ea834c1895982957c4775d47b9be10b3f046f397483f23449275e632f6d96c4
+  content-hash: sha256:18d05f40aec31ac7deb0d35ce0f0e049b702edbd0875164bc3c9a2d9415a226b
 ---
 
 # Writeup Generation
@@ -74,6 +74,10 @@ Full writeup build (content generation + PDF):
 make -f "${CLAUDE_PLUGIN_ROOT}/Makefile" writeup \
   WRITEUP_DIR=docs/write-up/<topic>
 ```
+
+Diagrams in `docs/arch_vis` (`*.puml`, `*.plantuml`) need a `plantuml_render` target in the project's own
+Makefile; without it the build stops. `SKIP_PUML=1` leaves the diagrams as they are. A diagram name must not
+hold `$`, `` ` ``, `"`, `;`, `&`, `|`, `<`, `>`, `\` or a control character.
 
 ## Section Numbering (MANDATORY)
 

@@ -22,6 +22,9 @@ PLUGIN_DIRS = (
     "back`touch pwned`tick",
     "a$b;c&d",
 )
+# Names that a project can hold and that make or a shell would run as code.
+CODE_NAMES = ("$(shell touch pwned)", "`touch pwned`", '";touch pwned;"', "$(touch pwned)")
+PLAIN_NAMES = ("cost$5", "o'brien", "two  spaces (v2)", "a,b;c&d", "über")
 STUB = """#!/usr/bin/env python3
 import json, os, sys
 with open(os.environ["CALLS"], "a") as f:
@@ -167,6 +170,28 @@ class Writeup(PluginCase):
         self.assertEqual(self.make(plugin, "writeup", "WRITEUP_DIR=docs/topic", "SKIP_PUML=1").returncode, 0)
         self.assertEqual(len(self.calls()), 2)
 
+    def test_layout_options_reach_pandoc(self) -> None:
+        self.chapters("docs/topic")
+        options = (
+            "TEMPLATE=a b.tex",
+            "TOC_TITLE=Inhalt",
+            "FOOTER_TEXT=it's $5",
+            "TITLE_PAGE=title.tex",
+            "LANGUAGE=de-DE",
+        )
+        done = self.make(self.plugin(), "writeup", "WRITEUP_DIR=docs/topic", *options)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        [call] = self.calls()
+        for text in ("--template=a b.tex", "toc-title=Inhalt", "footer-left=it's $5", "title.tex", "lang=de-DE"):
+            self.assertIn(text, call)
+
+    def test_failed_content_stops_the_build(self) -> None:
+        self.chapters("docs/topic")
+        (self.bin / "claude").write_text("#!/bin/sh\nexit 3\n")
+        done = self.make(self.plugin(), "writeup", "WRITEUP_DIR=docs/topic", "SKIP_CONTENT=")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(self.calls(), [])
+
     def test_generate_names_the_topic(self) -> None:
         self.chapters("docs/my notes/topic")
         done = self.make(self.plugin(), "writeup_generate", "WRITEUP_DIR=docs/my notes/topic")
@@ -174,6 +199,78 @@ class Writeup(PluginCase):
         self.assertEqual(done.stderr, "")
         [call] = self.calls()
         self.assertTrue(call[2].startswith("/generating-writeup topic IEEE -- "), call[2])
+
+
+class ProjectNames(PluginCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.target = self.plugin()
+
+    def run_make(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """Run one case from a clean state, so that a name fails only for what it did itself."""
+        for leftover in (self.calls_file, self.project / "pwned", self.project / "rendered"):
+            leftover.unlink(missing_ok=True)
+        done = self.make(self.target, *args)
+        self.assertEqual(list(self.root.rglob("pwned")), [], "a name ran as code")
+        return done
+
+    def test_chapter_names_reach_pandoc_as_they_are(self) -> None:
+        for number, name in enumerate(CODE_NAMES + PLAIN_NAMES):
+            chapter = f"docs/{number}/01_{name}.md"
+            (self.project / chapter).parent.mkdir(parents=True)
+            (self.project / chapter).write_text("# x\n")
+            with self.subTest(name, target="writeup"):
+                done = self.run_make("writeup", f"WRITEUP_DIR=docs/{number}")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.calls()[0][:2], ["pandoc", chapter])
+            with self.subTest(name, target="pandoc_run"):
+                done = self.run_make("pandoc_run", f"INPUT_FILES={chapter}\x1e", f"OUTPUT_FILE={chapter}.pdf")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(self.calls()[0][:4], ["pandoc", chapter, "-o", f"{chapter}.pdf"])
+
+    def test_folder_names_are_taken_as_they_are(self) -> None:
+        (self.project / "docs/arch_vis").mkdir(parents=True)
+        (self.project / "docs/arch_vis/a.puml").write_text("@startuml\n@enduml\n")
+        (self.project / "Makefile").write_text("plantuml_render:\n\t$(file >rendered,$(WRITEUP_DIR))@true\n")
+        for name in CODE_NAMES + PLAIN_NAMES:
+            folder = f"docs/{name}"
+            self.chapters(folder)
+            with self.subTest(name):
+                done = self.run_make("writeup", f"WRITEUP_DIR={folder}", "SKIP_CONTENT=")
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual((self.project / "rendered").read_text(), f"{folder}\n")
+                claude, pandoc = self.calls()
+                self.assertTrue(claude[2].startswith(f"/generating-writeup {name} IEEE -- "), claude[2])
+                self.assertTrue(claude[2].endswith(f"Target: {folder}"), claude[2])
+                self.assertEqual(pandoc[1], f"{folder}/01_intro.md")
+                self.assertIn(f"{folder}/writeup.pdf", pandoc)
+                self.assertIn(f"--bibliography={folder}/09a_bibliography.bib", pandoc)
+                self.assertIn(f"=== Writeup PDF: {folder}/writeup.pdf ===", done.stdout)
+
+    def test_folder_from_the_environment_is_taken_as_it_is(self) -> None:
+        self.chapters("docs/$(shell touch pwned)")
+        self.env["WRITEUP_DIR"] = "docs/$(shell touch pwned)"
+        done = self.run_make("writeup")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.calls()[0][1], "docs/$(shell touch pwned)/01_intro.md")
+
+    def test_diagram_name_with_code_is_refused(self) -> None:
+        self.chapters("docs/topic")
+        (self.project / "docs/arch_vis").mkdir()
+        (self.project / "Makefile").write_text('plantuml_render:\n\techo "$(INPUT_FILE)" >> rendered\n')
+        for name in (*CODE_NAMES, "a&touch pwned&", "a\ntouch pwned\n"):
+            diagram = self.project / f"docs/arch_vis/{name}.puml"
+            diagram.write_text("@startuml\n@enduml\n")
+            with self.subTest(name):
+                done = self.run_make("writeup", "WRITEUP_DIR=docs/topic")
+                self.assertNotEqual(done.returncode, 0)
+                self.assertIn("rename the diagram", done.stderr)
+                self.assertEqual(self.calls(), [])
+                self.assertFalse((self.project / "rendered").exists())
+            diagram.unlink()
+        (self.project / "docs/arch_vis/Über (v2).puml").write_text("@startuml\n@enduml\n")
+        self.assertEqual(self.run_make("writeup", "WRITEUP_DIR=docs/topic").returncode, 0)
+        self.assertEqual((self.project / "rendered").read_text(), "docs/arch_vis/Über (v2).puml\n")
 
 
 if __name__ == "__main__":
