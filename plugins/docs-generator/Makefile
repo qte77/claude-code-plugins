@@ -4,10 +4,13 @@
 .ONESHELL:
 .PHONY: setup_pdf_converter pandoc_run writeup writeup_generate
 
+# One shell word, whatever characters the text holds. Double quotes are not enough for a plugin path:
+# the shell still reads `"`, `$` and backticks in them.
+sq = '$(subst ','\'',$(1))'
 # Through the shell, because make's own path functions split a path at a space.
-PLUGIN_ROOT := $(shell f='$(MAKEFILE_LIST)'; cd "$$(dirname "$${f# }")" && pwd)/
+PLUGIN_ROOT := $(shell f=$(call sq,$(MAKEFILE_LIST)); cd "$$(dirname "$${f# }")" && pwd)/
 # The targets run in the user's project, so a nested make has to be told which Makefile to use.
-SELF_MAKE = $(MAKE) -f "$(PLUGIN_ROOT)Makefile"
+SELF_MAKE = $(MAKE) -f $(call sq,$(PLUGIN_ROOT)Makefile)
 
 # -- pandoc / writeup --
 PANDOC_SCRIPT := $(PLUGIN_ROOT)scripts/writeup/run-pandoc.sh
@@ -30,21 +33,21 @@ WRITEUP_TIMEOUT ?= 600
 
 setup_pdf_converter:  ## Setup PDF converter tools. Usage: make setup_pdf_converter CONVERTER=pandoc | For help: make setup_pdf_converter HELP=1
 	if [ -n "$(HELP)" ] || [ "$(origin HELP)" = "command line" ]; then
-		"$(PDF_CONVERTER_SCRIPT)" help
+		$(call sq,$(PDF_CONVERTER_SCRIPT)) help
 	else
-		chmod +x "$(PDF_CONVERTER_SCRIPT)"
-		"$(PDF_CONVERTER_SCRIPT)" "$(CONVERTER)"
+		chmod +x $(call sq,$(PDF_CONVERTER_SCRIPT))
+		$(call sq,$(PDF_CONVERTER_SCRIPT)) "$(CONVERTER)"
 	fi
 
 pandoc_run:  ## Convert MD to PDF using pandoc. Usage: dir=docs/en && make pandoc_run INPUT_FILES="$$(printf '%s\036' $$dir/*.md)" OUTPUT_FILE="$$dir/report.pdf" [BIBLIOGRAPHY="$$dir/refs.bib"] [CSL="style.csl"] | Help: make pandoc_run HELP=1
 	if [ -n "$(HELP)" ]; then
-		"$(PANDOC_SCRIPT)" help
+		$(call sq,$(PANDOC_SCRIPT)) help
 	else
-		chmod +x "$(PANDOC_SCRIPT)"
-		"$(PANDOC_SCRIPT)" "$(INPUT_FILES)" "$(OUTPUT_FILE)" \
+		chmod +x $(call sq,$(PANDOC_SCRIPT))
+		$(call sq,$(PANDOC_SCRIPT)) "$(INPUT_FILES)" "$(OUTPUT_FILE)" \
 			"$(TITLE_PAGE)" "$(TEMPLATE)" "$(FOOTER_TEXT)" \
 			"$(TOC_TITLE)" "$(LANGUAGE)" "$(NUMBER_SECTIONS)" \
-			"$(BIBLIOGRAPHY)" "$(CSL)" \
+			"$(BIBLIOGRAPHY)" $(call sq,$(CSL)) \
 			"$(LIST_OF_FIGURES)" "$(LIST_OF_TABLES)" "$(UNNUMBERED_TITLE)"
 	fi
 
@@ -56,20 +59,23 @@ writeup:  ## Build writeup PDF. Usage: make writeup WRITEUP_DIR=docs/write-up/to
 	fi
 	if [ -z "$(SKIP_PUML)" ]; then
 		echo "=== Regenerating PlantUML diagrams ==="
-		for f in $(WRITEUP_PUML_DIR)/*.plantuml $(WRITEUP_PUML_DIR)/*.puml; do
+		for f in "$(WRITEUP_PUML_DIR)"/*.plantuml "$(WRITEUP_PUML_DIR)"/*.puml; do
 			[ -f "$$f" ] || continue
 			echo "  Processing $$f ..."
-			$(MAKE) plantuml_render INPUT_FILE="$$f" STYLE="light" OUTPUT_PATH="assets/images"
+			$(MAKE) plantuml_render INPUT_FILE="$$f" STYLE="light" OUTPUT_PATH="assets/images" || {
+				echo "ERROR: the project's plantuml_render target failed for $$f (SKIP_PUML=1 leaves the diagrams as they are)" >&2
+				exit 1
+			}
 		done
 	fi
 	echo "=== Building writeup PDF ==="
-	chapters=$$(for f in $(WRITEUP_DIR)/01_*.md $(WRITEUP_DIR)/0[2-8]_*.md $(WRITEUP_DIR)/09b_*.md $(WRITEUP_DIR)/10_*.md $(WRITEUP_DIR)/11_*.md; do [ ! -f "$$f" ] || printf '%s\036' "$$f"; done)
+	chapters=$$(for f in "$(WRITEUP_DIR)"/01_*.md "$(WRITEUP_DIR)"/0[2-8]_*.md "$(WRITEUP_DIR)"/09b_*.md "$(WRITEUP_DIR)"/10_*.md "$(WRITEUP_DIR)"/11_*.md; do [ ! -f "$$f" ] || printf '%s\036' "$$f"; done)
 	[ -n "$$chapters" ] || { echo "ERROR: no chapters in $(WRITEUP_DIR)" >&2; exit 1; }
 	$(SELF_MAKE) pandoc_run \
 		INPUT_FILES="$$chapters" \
 		OUTPUT_FILE="$(WRITEUP_OUTPUT)" \
 		BIBLIOGRAPHY="$(WRITEUP_BIB)" \
-		CSL="$(WRITEUP_CSL)" \
+		CSL=$(call sq,$(subst $$,$$$$,$(WRITEUP_CSL))) \
 		LANGUAGE="$(LANGUAGE)" \
 		NUMBER_SECTIONS="true" \
 		LIST_OF_FIGURES="true" \
@@ -83,7 +89,7 @@ writeup_generate:  ## Generate writeup markdown via CC teams. Usage: make writeu
 	mkdir -p "$(WRITEUP_DIR)"
 	CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 \
 	timeout $(WRITEUP_TIMEOUT) claude -p \
-		"/generating-writeup $$(notdir $(WRITEUP_DIR)) IEEE -- Use agent teams for parallel chapter creation. Target: $(WRITEUP_DIR)" \
+		"/generating-writeup $$(basename "$(WRITEUP_DIR)") IEEE -- Use agent teams for parallel chapter creation. Target: $(WRITEUP_DIR)" \
 		--output-format stream-json --verbose \
 		$$(if [ -n "$(CC_MODEL)" ]; then echo "--model $(CC_MODEL)"; fi) \
 		> "$(WRITEUP_DIR)/generate.jsonl" 2>&1 \
@@ -108,4 +114,4 @@ help:  ## Show available recipes
 			sub(/:/, "", recipe); \
 			printf "  \033[36m%-22s\033[0m %s\n", recipe, substr($$0, RSTART + 3, RLENGTH) \
 		} \
-	}' "$(PLUGIN_ROOT)Makefile"
+	}' $(call sq,$(PLUGIN_ROOT)Makefile)

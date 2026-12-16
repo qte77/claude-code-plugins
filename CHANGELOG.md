@@ -52,6 +52,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in, `$$dir` became a process id, the setup help command would have started the installer (it is `HELP=1` now),
   a space in the plugin path broke the Makefile, and `make writeup` reported
   success without building a PDF. `make writeup` also skips optional chapters that do not exist.
+- **docs-generator** 1.0.10: the Makefile and the printed setup command work from a plugin folder with an
+  apostrophe, a double quote, `$` or a backtick in its path; before, they failed or the shell ran part of the
+  path. `make writeup` finds the chapters in a `WRITEUP_DIR` with a space, and it stops when the project's
+  `plantuml_render` target fails or does not exist (`SKIP_PUML=1` skips the diagrams); before, it built the
+  PDF with old or missing diagrams. `make writeup_generate` passes the topic to the skill again. The new tests
+  run in CI.
 - **workspace-setup** 1.13.1, **workspace-sandbox** 1.11.1: the `agentic-ci` rule says that after a fix only the
   AI review may be limited to the delta. The owner's approval is still needed for the new head.
 - **JSON check in `make validate`**: it now fails on a broken JSON file and names it. Before, `find` ignored
