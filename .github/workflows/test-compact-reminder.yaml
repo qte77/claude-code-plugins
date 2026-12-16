@@ -1,0 +1,29 @@
+name: Test compact-reminder
+
+# .claude/scripts/compact-reminder-test.sh covers which plan the hook names after a compaction and
+# which file names it keeps out of the context; run it on PRs that touch the script.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".claude/scripts/compact-reminder.sh"
+      - ".claude/scripts/compact-reminder-test.sh"
+      - "plugins/workspace-setup/scripts/compact-reminder.sh"
+      - "plugins/workspace-sandbox/scripts/compact-reminder.sh"
+      - ".github/workflows/test-compact-reminder.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compact-reminder:
+    name: compact-reminder-test.sh
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the compact-reminder regression tests
+        run: bash .claude/scripts/compact-reminder-test.sh .claude/scripts/compact-reminder.sh
