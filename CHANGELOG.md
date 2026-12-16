@@ -17,8 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agent are allowed with fixed controls (two jobs, a spend-limited key in a protected environment, pinned
   tools, tier 3 review), and sessions leave an agent-written PR alone until an AI tier 3 review has approved
   its current head and the owner has agreed.
-- **Test for `compact-reminder.sh`**: `.claude/scripts/compact-reminder-test.sh` checks which plan the hook
-  names, that it prints no other file name, and that it always exits 0. It runs in CI.
+- **Test for `compact-reminder.sh`**: `.claude/scripts/compact-reminder-test.sh` compares the whole
+  output of the hook: which plan it names, that no other file name gets in, and that it always exits 0. It
+  runs in CI.
 
 ### Changed
 
