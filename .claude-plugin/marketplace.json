@@ -35,8 +35,8 @@
     {
       "name": "cc-meta",
       "source": "./plugins/cc-meta",
-      "description": "Claude Code meta-skills for cross-project synthesis, context compaction, session intelligence, and memory seed template",
-      "version": "1.20.1"
+      "description": "Claude Code meta-skills for cross-project synthesis, context compaction, and session intelligence",
+      "version": "1.21.0"
     },
     {
       "name": "memory-hygiene",

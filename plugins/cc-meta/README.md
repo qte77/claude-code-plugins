@@ -12,7 +12,7 @@ Claude Code meta-skills for cross-project synthesis and session intelligence.
 - **persisting-bigpicture-learnings** — Persists bigpicture synthesis as dated snapshots in a learnings hub. Maintains latest pointer + append-only archive for cross-session compound learning.
 - **mining-session-patterns** — Extracts actionable patterns from session JSONL files: error-fix sequences, tool failure rates, and cost signals for compound learning.
 - **cross-checking-research** — Cross-checks a consumer repo against a research hub both ways: pulls hub concepts/sources to cite or adopt, pushes the repo's reusable findings back as ready-to-PR drafts. Drives the bundled `workflows/research-cross-check.js`.
-- **go**, **done**, **wrap**, **salvage** — owner-only commands (`disable-model-invocation: true`, so Claude never starts them): proceed under the rules; close out a task with docs, issues, open items and a `Status:` block; wrap up the session; salvage and stop this session's background tasks.
+- **go**, **done**, **wrap**, **salvage** — commands you start by hand (`disable-model-invocation: true`: Claude does not start them on its own; it is not an access limit): proceed under the rules; close out a task with docs, issues, open items and a `Status:` block; wrap up the session; salvage and stop this session's background tasks.
 
 ## Usage
 
@@ -37,17 +37,10 @@ Add to your `.claude/settings.json` to auto-trigger session summaries:
 }
 ```
 
-## MEMORY.md seed (SessionStart hook)
-
-Shipped in `hooks/hooks.json`. On session start, `hooks/scripts/setup-cc-meta.sh` copies the seed
-template `examples/memory/MEMORY.md` to `MEMORY.md` in the session's working directory if none exists.
-It does nothing inside a git work tree, so it never adds an untracked file to a repository (#155).
-Retirement is tracked in #201.
-
 ## Handoff Reminder (Stop hook)
 
 Shipped in `hooks/hooks.json`. When Claude stops and the git working tree has uncommitted changes,
-it shows a one-line reminder to run `/handing-off-session` — at most once per session. It uses
+it shows a one-line reminder to run `/cc-meta:wrap` — at most once per session. It uses
 `systemMessage` (shown to you, not sent to the model), so it costs no tokens and doesn't continue the
 turn. Requires `jq` and `git`; otherwise it does nothing. Disable it in `.claude/settings.local.json`:
 

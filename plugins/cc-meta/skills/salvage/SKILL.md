@@ -1,6 +1,6 @@
 ---
 name: salvage
-description: Salvage idle subagents and background tasks this session started - save their results to the plan or memory, then stop them. Owner-only.
+description: Salvage idle subagents and background tasks this session started - save their results to the plan or memory, then stop them. Started by hand; Claude does not start it on its own.
 compatibility: Designed for Claude Code
 disable-model-invocation: true
 metadata:

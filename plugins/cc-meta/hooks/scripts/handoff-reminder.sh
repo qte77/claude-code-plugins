@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop hook: remind the user once per session to run /handing-off-session
+# Stop hook: remind the user once per session to run /cc-meta:wrap
 # when the working tree has uncommitted changes.
 # Uses systemMessage (shown to the user) rather than additionalContext,
 # which on Stop continues the conversation and costs a model turn.
@@ -22,4 +22,4 @@ marker="${TMPDIR:-/tmp}/cc-meta-handoff-reminded-$session_id"
 [ -n "$(git status --porcelain 2>/dev/null | head -n 1)" ] || exit 0
 
 touch "$marker"
-jq -n '{systemMessage: "Uncommitted changes in this session — consider /handing-off-session before you stop."}'
+jq -n '{systemMessage: "Uncommitted changes in this session — consider /cc-meta:wrap before you stop."}'

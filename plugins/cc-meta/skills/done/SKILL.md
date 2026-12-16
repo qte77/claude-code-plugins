@@ -1,6 +1,6 @@
 ---
 name: done
-description: Close out a finished task - docs and issues audit, open items, Status block, suggestions. Owner-only shortcut for the post-task checklist prompts.
+description: Close out a finished task - docs and issues audit, open items, Status block, suggestions. Shortcut for the post-task checklist prompts. Started by hand; Claude does not start it on its own.
 compatibility: Designed for Claude Code
 disable-model-invocation: true
 metadata:
