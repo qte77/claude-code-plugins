@@ -11,5 +11,6 @@ fi
 if [[ ${#missing[@]} -gt 0 ]]; then
   echo "[docs-generator] PDF export unavailable — missing: ${missing[*]}"
   echo "[docs-generator] Markdown writeups will still be generated."
-  echo "[docs-generator] To enable PDF: make -f \"$CLAUDE_PLUGIN_ROOT/Makefile\" setup_pdf_converter"
+  # %q: the printed command has to work as it is, whatever characters the plugin path holds
+  printf '[docs-generator] To enable PDF: make -f %q setup_pdf_converter\n' "$CLAUDE_PLUGIN_ROOT/Makefile"
 fi
