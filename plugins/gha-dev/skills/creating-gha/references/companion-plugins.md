@@ -63,4 +63,4 @@ These `.claude/rules/` files (from workspace-setup plugin) apply across all GHA 
 
 - **`core-principles.md`** — KISS, DRY, YAGNI decision framework
 - **`compound-learning.md`** — Promotion path for recurring patterns (inline → AGENT_LEARNINGS → rules → skills)
-- **`context-management.md`** — Context window utilization targets and compaction triggers
+- **`context-management.md`** — Context quality and what to save before a compaction

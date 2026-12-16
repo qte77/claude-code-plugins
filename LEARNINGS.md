@@ -176,7 +176,7 @@ Non-obvious knowledge captured over multiple sessions. Newer sections appended; 
 - `.claude/rules/plugin-versioning.md` — the must-bump-both-versions rule
 - `.claude/rules/skill-authoring.md` — the < 150-line + agents conventions
 - `.claude/rules/core-principles.md` — KISS/DRY/YAGNI orientation
-- `.claude/rules/context-management.md` — ACE-FCA and compaction triggers
+- `.claude/rules/context-management.md` — ACE-FCA and what to save before a compaction
 - `.github/scripts/compute-skill-hashes.sh` — the hash regeneration script
 - `plugins/codebase-tools/skills/hardening-codebase/` — canonical skill exemplar
 - `plugins/codebase-tools/agents/build-error-resolver.md` — canonical agent exemplar

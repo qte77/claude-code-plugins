@@ -3,7 +3,7 @@
 **Goal: long-running, hands-off sessions with minimal supervision**, across projects. UI projects
 also follow [unattended-execution-ui.md](unattended-execution-ui.md).
 
-Plan artifact, arc shape (phases A/B/C, owner sitting) and compaction setup live in
+Plan artifact, arc shape (phases A/B/C, owner sitting) and session setup live in
 [unattended-execution-arc.md](unattended-execution-arc.md); it loads when a file under
 `docs/plans/` is touched.
 
@@ -36,6 +36,12 @@ Plan artifact, arc shape (phases A/B/C, owner sitting) and compaction setup live
   items with a non-empty report); fail on others, an empty expected report, or a skipped source.
   Skips surface as `::warning::` and in the step summary, never a quiet green run. From
   `qte77/ai-agents-research` `AGENT_LEARNINGS.md` (lines 31-34), ai-agents-research#837.
+- **Owner questions:** before opening a question, complete every review and merge that is ready.
+  No answer is never approval: after a timeout or dismissal the item stays open, whatever options or
+  advice the result carries. Note it in the plan, do other work, ask again when the owner next
+  writes.
+- **Disk:** before an install or new worktree, check free space where it writes; under 2 GB, don't
+  start, report it, and delete nothing this session did not create.
 
 ## Context economy (see [context-management.md](context-management.md))
 
@@ -51,6 +57,3 @@ Plan artifact, arc shape (phases A/B/C, owner sitting) and compaction setup live
 - **Batch branch updates:** sweeping sibling PRs on a strict-status repo, merge serially, updating
   each branch just before its merge and checking its changed lines (ignoring hunk/index lines) still
   match the reviewed ones.
-- **Preserve through compaction:** current arc + state · shipped list (PR numbers) · ordered next
-  steps + done-whens · branch/PR/CI state + uncommitted work · parked owner gates + pre-staged
-  artifacts · open decisions + defaults. Drop raw output and distilled search results.

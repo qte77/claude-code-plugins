@@ -14,35 +14,16 @@ Quality output = Correct context + Complete context + Minimal noise
 
 Better to have less correct info than more info with errors.
 
-## Utilization Target
+## Compaction
 
-Keep context at **40-60%** capacity. Leave room for:
-
-- Model reasoning
-- Output generation
-- Error recovery
-
-## Context Pollution Sources (What)
-
-These mess up context - compact/summarize immediately:
-
-- File searches (glob/grep results)
-- Code flow traces
-- Edit applications
-- Test/build logs
-- Large JSON blobs from tools
-
-## Workflow Phases
-
-Research → Planning → Implementation. Compact after each phase transition.
-
-## Compaction Triggers (When)
-
-Use `compacting-context` skill when:
-
-- Verbose tool output (logs, JSON, search results)
-- After completing a phase or milestone
-- Before starting new complex task
+- **You can't compact or restart.** Claude Code compacts on its own, at its auto-compact window or
+  when idle; the owner can type `/compact`.
+- **Expect it any time.** At each milestone and before any question or wait, save to the plan or
+  memory: owner decisions word for word, open steps, full commit ids, running and uncommitted work,
+  parked owner gates.
+- **After one,** reread the plan status and check live state before acting or reporting.
+- **Ask the owner for a fresh session** (plan updated first) at arc close, if you still contradict
+  the plan after rereading it, or if a mistake or lost decision returns after a compaction.
 
 ## Subagent Usage
 

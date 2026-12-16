@@ -80,8 +80,8 @@ Other skills can read `hub-path/latest.md` for prior synthesis context:
 - **synthesizing-cc-bigpicture** — Load previous synthesis for incremental
   update instead of cold start.
 - **ralph / PRD skills** — Reference latest bigpicture for strategic context.
-- **compacting-context** — Include bigpicture summary when compacting at phase
-  boundaries.
+- **compacting-context** — Include bigpicture summary in the checkpoint at a
+  phase boundary.
 
 ## Quality Check
 
