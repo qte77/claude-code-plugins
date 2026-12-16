@@ -17,9 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agent are allowed with fixed controls (two jobs, a spend-limited key in a protected environment, pinned
   tools, tier 3 review), and sessions leave an agent-written PR alone until an AI tier 3 review has approved
   its current head and the owner has agreed.
+- **Test for `compact-reminder.sh`**: `.claude/scripts/compact-reminder-test.sh` checks which plan the hook
+  names, that it prints no other file name, and that it always exits 0. It runs in CI.
 
 ### Changed
 
+- **cc-meta** 1.21.0: the handoff reminder names `/cc-meta:wrap` instead of `/handing-off-session`. `wrap` uses
+  the steps of `salvage` instead of repeating them. The README and the descriptions of `go`, `done`, `wrap`
+  and `salvage` no longer say "owner-only": the setting stops Claude from starting them on its own, it does
+  not limit who can.
 - `AGENTS.md` is the only agent instruction file: the `CLAUDE.md` link to it is removed. Claude Code
   loads `AGENTS.md` by itself from 2.1.277 on, and from 2.1.281 on in sessions with telemetry off
 - **settings templates, `git push` ask** (workspace-setup 1.14.0, workspace-sandbox 1.12.0): the blanket
@@ -43,6 +49,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `${CLAUDE_PLUGIN_ROOT}`. It also checks the content hashes of stable skills, which only CI did before.
 - **README compatibility line**: points to the pinned Claude Code version instead of repeating it, so a
   Dependabot bump does not leave it stale.
+
+### Removed
+
+- **cc-meta** 1.21.0: the SessionStart hook that copied a `MEMORY.md` template into the working directory
+  outside git work trees, with its script and template. Claude Code keeps its own memory per
+  project in another place. A `MEMORY.md` that the hook left behind can be deleted if nothing was added to it.
 
 ### Fixed
 

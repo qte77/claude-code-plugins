@@ -1,7 +1,6 @@
 temp/
 
-# Auto-memory seed deployed by cc-meta's SessionStart hook — per-contributor,
-# not part of the repo's tracked tree.
+# Left in older checkouts by the MEMORY.md seed hook that cc-meta had before 1.21.0.
 MEMORY.md
 
 # MkDocs: staged by `make docs_stage` (copies of tracked sources) + build output.

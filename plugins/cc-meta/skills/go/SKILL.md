@@ -1,6 +1,6 @@
 ---
 name: go
-description: Proceed with the next open step of the current plan under the core principles and all rules. Owner-only shortcut for "proceed. mind core project principles and rules".
+description: Proceed with the next open step of the current plan under the core principles and all rules. Shortcut for "proceed. mind core project principles and rules". Started by hand; Claude does not start it on its own.
 compatibility: Designed for Claude Code
 argument-hint: "[extra instruction]"
 disable-model-invocation: true
