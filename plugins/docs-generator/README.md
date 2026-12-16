@@ -23,7 +23,9 @@ citations, BibTeX bibliography, and a pandoc command to produce the final PDF.
 
 - **Templates** — `project-report-IMRaD` (scientific/academic) and `technical-doc` (software documentation)
 - **Citation styles** — IEEE, APA, Chicago (CSL files in `scripts/writeup/citation-styles/`)
-- **Makefile** — `pandoc_run`, `writeup`, `setup_pdf_converter` targets
+- **Makefile** — `pandoc_run`, `writeup`, `setup_pdf_converter` targets. `writeup` renders the diagrams in
+  `docs/arch_vis` through a `plantuml_render` target in your project's Makefile and stops if there is none;
+  `SKIP_PUML=1` skips the diagrams
 - **SessionStart hook** — warns if pandoc or LaTeX are missing (PDF export only)
 
 ## Prerequisites (for PDF export)
