@@ -35,13 +35,13 @@ read, written or edited; after a compaction it loads again only when that happen
   - Verify the summary's facts first (see `claim-verification.md`); an answer given on a wrong
     premise is not a decision.
 - **Phase C, activation:** agent verifies, activates gated features, runs e2e, deploys.
-- Each open decision carries a recommended default; proceed with it, the owner overrides at the
-  checkpoint.
+- Each open agent-gated decision carries a recommended default; proceed with it, the owner
+  overrides at the checkpoint. An owner gate never proceeds on a default.
 - Ship data-dependent features dormant behind their gate; code never waits on data.
 - List the arc's credentials/grants in the plan; the owner provisions them up front.
 - Pre-approve capped, backup-first data writes (dry-run shown) rather than gating each one.
 
-## Compaction setup (once per machine or headless run)
+## Session setup (once per machine or headless run)
 
 - **Enforce compaction:** the model cannot trigger `/compact`. Set
   `CLAUDE_CODE_AUTO_COMPACT_WINDOW=200000` (tokens, minimum 100000, capped at the model's window)
@@ -53,5 +53,8 @@ read, written or edited; after a compaction it loads again only when that happen
   CLAUDE.md shapes the summary (re-read from disk; path-scoped rules are not). Re-onboard with a
   `SessionStart` hook, matcher `compact` (stdout becomes context, 10,000-character cap): print a
   pointer to the plan Status and standing rules; workspace-setup and workspace-sandbox ship one
-  ([hooks](https://code.claude.com/docs/en/hooks)). `PreCompact` may archive/block, never trigger or
-  rewrite.
+  ([hooks](https://code.claude.com/docs/en/hooks)). `PreCompact` may archive or block, and its
+  stdout becomes instructions for the summary (10,000 characters); it cannot start a compaction.
+- **Question timeout (optional):** user setting `askUserQuestionTimeout` (`60s`, `5m` or `10m`)
+  closes an unanswered question. It does not run in background sessions, with Remote Control
+  connected, or while the terminal window has focus.

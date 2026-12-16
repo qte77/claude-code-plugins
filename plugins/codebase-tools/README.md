@@ -1,6 +1,6 @@
 # codebase-tools
 
-Codebase research, quality hardening, and build error resolution with ACE-FCA principles. (Context compaction lives in cc-meta: `compacting-context`.)
+Codebase research, quality hardening, and build error resolution with ACE-FCA principles. (Checkpoints that survive a compaction live in cc-meta: `compacting-context`.)
 
 ## Skills
 

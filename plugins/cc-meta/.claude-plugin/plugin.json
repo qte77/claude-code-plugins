@@ -1,6 +1,6 @@
 {
   "name": "cc-meta",
-  "version": "1.21.0",
+  "version": "1.21.1",
   "description": "Claude Code meta-skills for cross-project synthesis, context compaction, and session intelligence",
   "author": {
     "name": "Claude Code Utils Contributors"

@@ -1,6 +1,6 @@
 ---
 name: compacting-context
-description: Compacts verbose context into structured summary. Use after pollution sources (searches, logs, JSON) or at phase milestones.
+description: Writes a structured checkpoint of the work so far for the plan. Use at a phase milestone or before a handover. Does not free context and is not `/compact`.
 compatibility: Designed for Claude Code
 argument-hint: "[compaction-name]"
 metadata:
@@ -9,23 +9,21 @@ metadata:
   agent: Explore
   model: sonnet
   stability: stable
-  content-hash: sha256:0a622edf25a7ca7d635e463c431ca32d74699c2908bbeca5efe7d674afae163f
+  content-hash: sha256:a78dc80afd2db1595bf9e98f183a19d02f77039f9bc180ac8346386ac9c6f923
 ---
 
 # Context Compaction (ACE-FCA)
 
-Distills verbose outputs into structured summaries following ACE-FCA principles.
+Writes a structured checkpoint of the work so far, following ACE-FCA principles.
 
 ## When to Use
 
-Per `references/context-management.md`:
-
-- After verbose tool output (logs, JSON, search results)
-- After completing a phase or milestone
+At a milestone or before a handover, to write the checkpoint that lets the plan survive a compaction
+(see `references/context-management.md`). Not after each verbose output: running it adds to the context.
 
 ## Workflow
 
-1. **Identify noise** - What pollution sources need compacting?
+1. **Identify noise** - What raw output stays out of the checkpoint?
 2. **Extract signal** - Correct + Complete info only
 3. **Structure output** - Use template format below
 

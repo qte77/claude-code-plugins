@@ -9,7 +9,7 @@ ruleset.
   imports so you don't break them. Link checkers and tests are the backstop, not the
   first line of defense.
 - **Read enough, not more.** Understand what references a file, then stop — bulk-reading
-  "to be safe" fights the 40–60% context target in `context-management.md`. Don't
+  "to be safe" fills the context (see `context-management.md`). Don't
   re-read a file you already hold; re-reading after a compaction is the exception.
 - **Cite precisely.** In prompts — and especially in subagent briefs — name
   `<file>:<lines>`, never "the config doc." Scoped briefs keep fan-out subagents on task.
