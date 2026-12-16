@@ -68,10 +68,10 @@ pandoc_run:  ## Convert MD to PDF using pandoc. Usage: dir=docs/en && make pando
 define GENERATE_CONTENT
 dir=$(call sq,$(WRITEUP_DIR)); limit=$(call sq,$(WRITEUP_TIMEOUT))
 echo "=== Generating writeup content (timeout: $${limit}s) ==="
-mkdir -p "$$dir"
+mkdir -p -- "$$dir"
 CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 \
 timeout "$$limit" claude -p \
-	"/generating-writeup $$(basename "$$dir") IEEE -- Use agent teams for parallel chapter creation. Target: $$dir" \
+	"/generating-writeup $$(basename -- "$$dir") IEEE -- Use agent teams for parallel chapter creation. Target: $$dir" \
 	--output-format stream-json --verbose \
 	$(if $(CC_MODEL),--model $(call sq,$(CC_MODEL))) \
 	> "$$dir/generate.jsonl" 2>&1 \
@@ -81,13 +81,8 @@ endef
 
 # Convenience wrapper: content generation + PlantUML regen + pandoc PDF build.
 writeup:  ## Build writeup PDF. Usage: make writeup WRITEUP_DIR=docs/write-up/topic [LANGUAGE=de-DE] [SKIP_CONTENT=1] [SKIP_PUML=1]
-	if [ -z $(call sq,$(SKIP_CONTENT)) ]; then
-		echo "=== Generating writeup content with Claude Code teams ==="
-		$(GENERATE_CONTENT)
-	fi
-	if [ -z $(call sq,$(SKIP_PUML)) ]; then
-		echo "=== Regenerating PlantUML diagrams ==="
-		puml_dir=$(call sq,$(WRITEUP_PUML_DIR))
+	puml_dir=$(call sq,$(WRITEUP_PUML_DIR))
+	check_diagram_names() {
 		for f in "$$puml_dir"/*.plantuml "$$puml_dir"/*.puml; do
 			[ -f "$$f" ] || continue
 			# The project's recipe puts the name into its own shell text, so quotes here cannot protect it.
@@ -95,6 +90,19 @@ writeup:  ## Build writeup PDF. Usage: make writeup WRITEUP_DIR=docs/write-up/to
 				printf 'ERROR: rename the diagram %s: its name holds a character that a shell or make reads as code (the generating-writeup skill lists them). SKIP_PUML=1 leaves the diagrams as they are.\n' "$$f" >&2
 				exit 1
 			esac
+		done
+	}
+	[ -n $(call sq,$(SKIP_PUML)) ] || check_diagram_names
+	if [ -z $(call sq,$(SKIP_CONTENT)) ]; then
+		echo "=== Generating writeup content with Claude Code teams ==="
+		$(GENERATE_CONTENT)
+	fi
+	if [ -z $(call sq,$(SKIP_PUML)) ]; then
+		# Again, because the content step can add diagrams.
+		check_diagram_names
+		echo "=== Regenerating PlantUML diagrams ==="
+		for f in "$$puml_dir"/*.plantuml "$$puml_dir"/*.puml; do
+			[ -f "$$f" ] || continue
 			echo "  Processing $$f ..."
 			$(MAKE) plantuml_render INPUT_FILE="$$f" STYLE="light" OUTPUT_PATH="assets/images" || {
 				echo "ERROR: the project's plantuml_render target failed for $$f (SKIP_PUML=1 leaves the diagrams as they are)" >&2
