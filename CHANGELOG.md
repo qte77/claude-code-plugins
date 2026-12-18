@@ -74,6 +74,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **python-dev** 2.1.12: the scaffolded Dependabot config names `uv` instead of `pip`, because the scaffolded
+  workflows install with `uv sync`. The setup hook no longer adds `.github/dependabot.yaml` to a repo that has a
+  `.github/dependabot.yml`. Files that were deployed earlier stay as they are. New test
+  `.claude/scripts/setup-python-dev-test.sh`, run in CI.
 - **Hook commands with a space in the plugin path**: the hooks of nine more plugins quote
   `${CLAUDE_PLUGIN_ROOT}`. Before, none of them ran when the path contained a space. Patch bumps: cc-meta 1.20.1,
   docs-generator 1.0.8, embedded-dev 1.2.8, gha-dev 1.3.1, go-dev 1.0.6, market-research 1.0.6,
