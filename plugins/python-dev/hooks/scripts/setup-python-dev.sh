@@ -67,7 +67,8 @@ if [ -f ".scaffold" ] && [ "$(cat .scaffold 2>/dev/null)" = "python" ]; then
     done
   fi
 
-  # Dependabot config (copy-if-not-exists); GitHub accepts both .yaml and .yml
+  # Dependabot config (copy-if-not-exists). GitHub's docs name only dependabot.yml; our own repos get
+  # their Dependabot PRs from a dependabot.yaml, so either name counts as an existing config.
   if [ -f "$SCAFFOLD_DIR/workflows/dependabot.yaml" ] && [ ! -f ".github/dependabot.yaml" ] && [ ! -f ".github/dependabot.yml" ]; then
     cp "$SCAFFOLD_DIR/workflows/dependabot.yaml" ".github/dependabot.yaml"
     DEPLOYED+=("config: dependabot.yaml")

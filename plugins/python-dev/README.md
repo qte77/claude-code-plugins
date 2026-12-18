@@ -18,7 +18,8 @@ copy-if-not-exists):
 - `.scaffolds/python.sh` — Ralph Loop adapter script
 - `.scaffolds/extract_signatures.py` — signature-extraction helper used by the adapter
 - `.claude/rules/*.md` — testing rule(s) from `scaffold/rules/`
-- `.github/workflows/{complexipy,pyright,pytest,ruff}.yaml` — CI workflows
+- `.github/workflows/{complexipy,pyright,pytest,ruff}.yaml` — CI workflows, actions pinned to commit
+  SHAs. The Dependabot config below keeps the pins current in the repo
 - `.github/dependabot.yaml` — dependency update config: one grouped PR a month each for Python (uv) and
   GitHub Actions (not a workflow, so it does not land under `.github/workflows/`). Skipped when the repo
   has a `.github/dependabot.yml`

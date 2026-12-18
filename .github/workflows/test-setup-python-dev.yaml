@@ -1,14 +1,16 @@
 name: Test python-dev setup
 
-# .claude/scripts/setup-python-dev-test.sh covers the SessionStart hook's Dependabot step: a repo that
-# already has a config, as .yaml or .yml, gets no second one. Runs on PRs that touch the hook, the
-# scaffold or the test.
+# .claude/scripts/setup-python-dev-test.sh covers the SessionStart hook's Dependabot step (a repo that
+# already has a config, as .yaml or .yml, gets no second one) and the action pins in the deployed
+# workflows. Runs on PRs that touch the hook, its settings, the scaffold or the test.
 
 on:
   pull_request:
     branches: [main]
     paths:
+      - "plugins/python-dev/hooks/hooks.json"
       - "plugins/python-dev/hooks/scripts/setup-python-dev.sh"
+      - "plugins/python-dev/settings/**"
       - "plugins/python-dev/scaffold/**"
       - ".claude/scripts/setup-python-dev-test.sh"
       - ".github/workflows/test-setup-python-dev.yaml"
