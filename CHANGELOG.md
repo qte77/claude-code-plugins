@@ -74,6 +74,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **python-dev** 2.1.13: the four scaffolded workflows pin their actions to commit SHAs (checkout v7.0.1,
+  setup-uv v10.4.2) instead of the tags `v4` and `v5`. GitHub refuses to run workflows with tags in a repo
+  that requires SHAs. Dependabot is set up to update these pins in this repo as well. Files that were deployed
+  earlier stay as they are.
 - **python-dev** 2.1.12: the scaffolded Dependabot config names `uv` instead of `pip`, because the scaffolded
   workflows install with `uv sync`. The setup hook no longer adds `.github/dependabot.yaml` to a repo that has a
   `.github/dependabot.yml`. Files that were deployed earlier stay as they are. New test

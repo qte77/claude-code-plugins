@@ -10,6 +10,18 @@ updates:
       github-actions:
         patterns:
           - "*"
+  # The action pins in the workflows that python-dev deploys; `/` covers only .github/workflows. The
+  # version check on these PRs fails until python-dev gets a version bump and a changelog entry.
+  - package-ecosystem: github-actions
+    directory: /plugins/python-dev/scaffold/workflows
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      python-dev-scaffold:
+        patterns:
+          - "*"
   # The Claude Code CLI version that pr-gate.yaml installs.
   - package-ecosystem: npm
     directory: /.github/claude-code

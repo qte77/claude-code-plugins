@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regression check for python-dev's SessionStart hook: the Dependabot scaffold goes only into repos
-# marked `python` in .scaffold that have no Dependabot config yet, under either file name.
+# marked `python` in .scaffold that have no Dependabot config yet, under either file name. The deployed
+# config names the uv ecosystem, and every action in the deployed workflows is pinned to a commit SHA.
 # Usage: setup-python-dev-test.sh <plugin dir>, e.g. setup-python-dev-test.sh plugins/python-dev
 set -uo pipefail
 plugin=$(realpath "$1")
@@ -20,11 +21,16 @@ project() {
   echo "$d"
 }
 run_hook() { (cd "$1" && bash "$script" > "$1/hook.out" 2>&1); }
+uses() { grep -rhE '^[ -]*uses:' "$1/.github/workflows"; }
 configs() { (cd "$1" && find . -name 'dependabot.y*ml' | sort | tr '\n' ' '); }
 
 d=$(project none python); run_hook "$d"; rc=$?
 ok "no config: exit 0 and the template is deployed outside workflows/" \
   "[ $rc = 0 ] && [ \"\$(configs '$d')\" = './.github/dependabot.yaml ' ] && cmp -s '$d/.github/dependabot.yaml' '$template'"
+ok "deployed config: names the uv ecosystem, not pip" \
+  "grep -q 'package-ecosystem: \"uv\"' '$d/.github/dependabot.yaml' && ! grep -q 'package-ecosystem: \"pip\"' '$d/.github/dependabot.yaml'"
+ok "deployed workflows: every action has a full commit SHA and a version comment" \
+  "[ -n \"\$(uses '$d')\" ] && [ -z \"\$(uses '$d' | grep -vE '@[0-9a-f]{40} # v[0-9]+(\.[0-9]+)*\$')\" ]"
 
 for name in dependabot.yaml dependabot.yml; do
   d=$(project "has-$name" python "$name"); run_hook "$d"; rc=$?
