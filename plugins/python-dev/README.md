@@ -19,8 +19,9 @@ copy-if-not-exists):
 - `.scaffolds/extract_signatures.py` — signature-extraction helper used by the adapter
 - `.claude/rules/*.md` — testing rule(s) from `scaffold/rules/`
 - `.github/workflows/{complexipy,pyright,pytest,ruff}.yaml` — CI workflows
-- `.github/dependabot.yaml` — dependency update config: one grouped PR a month each for Python and
-  GitHub Actions (not a workflow, so it does not land under `.github/workflows/`)
+- `.github/dependabot.yaml` — dependency update config: one grouped PR a month each for Python (uv) and
+  GitHub Actions (not a workflow, so it does not land under `.github/workflows/`). Skipped when the repo
+  has a `.github/dependabot.yml`
 
 ## Install
 

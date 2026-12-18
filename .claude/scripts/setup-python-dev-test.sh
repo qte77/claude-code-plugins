@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Regression check for python-dev's SessionStart hook: the Dependabot scaffold goes only into repos
+# marked `python` in .scaffold that have no Dependabot config yet, under either file name.
+# Usage: setup-python-dev-test.sh <plugin dir>, e.g. setup-python-dev-test.sh plugins/python-dev
+set -uo pipefail
+plugin=$(realpath "$1")
+script="$plugin/hooks/scripts/setup-python-dev.sh"
+template="$plugin/scaffold/workflows/dependabot.yaml"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export CLAUDE_PLUGIN_ROOT="$plugin"
+pass=0 fail=0
+ok() { if eval "$2"; then echo "PASS $1"; pass=$((pass+1)); else echo "FAIL $1"; fail=$((fail+1)); fi; }
+
+# A project folder with .scaffold set to $2 and, if $3 is given, its own Dependabot config of that name
+project() {
+  local d="$work/$1"; mkdir -p "$d/.github"
+  echo "$2" > "$d/.scaffold"
+  [ -z "${3:-}" ] || echo "own config" > "$d/.github/$3"
+  echo "$d"
+}
+run_hook() { (cd "$1" && bash "$script" > "$1/hook.out" 2>&1); }
+configs() { (cd "$1" && find . -name 'dependabot.y*ml' | sort | tr '\n' ' '); }
+
+d=$(project none python); run_hook "$d"; rc=$?
+ok "no config: exit 0 and the template is deployed outside workflows/" \
+  "[ $rc = 0 ] && [ \"\$(configs '$d')\" = './.github/dependabot.yaml ' ] && cmp -s '$d/.github/dependabot.yaml' '$template'"
+
+for name in dependabot.yaml dependabot.yml; do
+  d=$(project "has-$name" python "$name"); run_hook "$d"; rc=$?
+  ok "existing $name: exit 0, kept as it is, no second config" \
+    "[ $rc = 0 ] && [ \"\$(configs '$d')\" = './.github/$name ' ] && [ \"\$(cat '$d/.github/$name')\" = 'own config' ]"
+  ok "existing $name: the rest of the scaffold is still deployed" "[ -f '$d/.github/workflows/pytest.yaml' ]"
+done
+
+d=$(project other typescript); run_hook "$d"; rc=$?
+ok "other project type: exit 0 and no config" "[ $rc = 0 ] && [ -z \"\$(configs '$d')\" ]"
+
+echo "$pass passed, $fail failed"
+[ "$fail" = 0 ]
