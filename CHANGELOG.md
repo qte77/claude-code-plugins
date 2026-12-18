@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **python-dev** 2.1.11: the scaffolded `.github/dependabot.yaml` opens one grouped PR a month for Python
+  packages instead of single PRs every week, and now covers GitHub Actions the same way. A repo that already
+  has the file keeps it.
 - **cc-meta** 1.21.0: the handoff reminder names `/cc-meta:wrap` instead of `/handing-off-session`. `wrap` uses
   the steps of `salvage` instead of repeating them. The README and the descriptions of `go`, `done`, `wrap`
   and `salvage` no longer say "owner-only": the setting stops Claude from starting them on its own, it does
