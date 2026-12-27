@@ -68,7 +68,15 @@ with tempfile.TemporaryDirectory() as tmp:
     git(tagged, "checkout", "-q", "-")
     git(t, "clone", "-q", str(bad), str(named))
     git(named, "config", "user.email", BAD)
+    # Private address as the name, with a clean email address.
+    label = t / "label"
+    git(t, "clone", "-q", str(good), str(label))
+    for key, value in (("user.name", BAD), ("user.email", OK), ("commit.gpgsign", "false")):
+        git(label, "config", key, value)
+    git(label, "commit", "-q", "--allow-empty", "-m", "x")
     cases = [
+        ("git commit -m x", label, "deny"),
+        ("git push", label, "deny"),
         ("git \\\n  commit -m x", bad, "deny"),
         ("git push \\\n  origin stale", old, "deny"),
         ("git push origin +stale", old, "deny"),

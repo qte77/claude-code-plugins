@@ -94,11 +94,11 @@ def reason(command: str, cwd: str) -> str:
     for part, directory in parts:
         if COMMIT.search(part):
             # Without a configured name git var fails, but the command itself can supply one.
-            identity = ("-c", "user.name=x", "var")
-            if any(private(git(directory, *identity, v)) for v in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT")):
-                return f"the git identity in {directory} is a private email address; ask the user to change it"
+            for who in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"):
+                if private(git(directory, "var", who) or git(directory, "-c", "user.name=x", "var", who)):
+                    return f"the git identity in {directory} has a private email address; ask the user to change it"
         if PUSH.search(part):
-            log = git(directory, "log", "--format=%x1e%h %ae %ce %B", *pushed(part, directory), "--not", "--remotes")
+            log = git(directory, "log", "--format=%x1e%h %an %ae %cn %ce %B", *pushed(part, directory), "--not", "--remotes")
             for entry in log.split("\x1e"):
                 if private(entry):
                     return f"commit {entry.split()[0]} in {directory}, not pushed yet, contains a private email address"
@@ -121,7 +121,7 @@ def main() -> None:
         answer("ask", f"mail-guard failed ({type(error).__name__}); check the command for private email addresses")
         return
     if found:
-        answer("deny", f"mail-guard: {found}. Use the GitHub noreply address or an example.org one.")
+        answer("deny", f"mail-guard: {found}. GitHub noreply and example.org addresses pass.")
 
 
 if __name__ == "__main__":
