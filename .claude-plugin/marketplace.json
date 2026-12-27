@@ -17,8 +17,8 @@
     {
       "name": "commit-helper",
       "source": "./plugins/commit-helper",
-      "description": "Generate conventional commit messages and pull requests with approval workflow",
-      "version": "1.2.3"
+      "description": "Generate conventional commit messages and pull requests with approval workflow; block private email addresses in git and gh calls",
+      "version": "1.3.0"
     },
     {
       "name": "codebase-tools",

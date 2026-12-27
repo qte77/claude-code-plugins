@@ -26,7 +26,7 @@ That pin is the single tested-against statement; skills carry no per-skill CC ve
 | **typescript-dev** | `implementing-typescript` `testing-typescript` `reviewing-typescript` | TypeScript implementation, testing, code review + npm/vitest permissions hook |
 | **cpp-desktop** | `implementing-cpp` `reviewing-cpp` `analyzing-cpp-codebase` | C++ desktop GUI development (wxWidgets, GTK, Qt) |
 | **tdd-core** | `testing-tdd` | Language-agnostic TDD methodology (Red-Green-Refactor, AAA) |
-| **commit-helper** | `committing-staged-with-message` `creating-pr-from-branch` | Conventional commits + PR creation with approval workflow |
+| **commit-helper** | `committing-staged-with-message` `creating-pr-from-branch` | Conventional commits + PR creation with approval workflow + private email address hook |
 | **codebase-tools** | `researching-codebase` `hardening-codebase` `build-error-resolver` (agent) | Codebase research, 9-phase quality hardening (architecture, docs, 4-agent review), build error resolution |
 | **planning** | `triaging-issues` `planner` (agent) | Feature/refactor planning with phased steps, dependencies, risks; GitHub issue triage (ROI × feasibility) |
 | **backend-design** | `designing-backend` | System architecture and API design |
