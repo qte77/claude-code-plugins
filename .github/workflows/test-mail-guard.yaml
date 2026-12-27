@@ -1,0 +1,25 @@
+name: Test mail-guard
+
+# Run the tests of commit-helper's mail-guard hook on PRs that touch it.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "plugins/commit-helper/hooks/**"
+      - ".github/workflows/test-mail-guard.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mail-guard:
+    name: mail-guard-test.py
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the mail-guard tests
+        run: python3 plugins/commit-helper/hooks/scripts/mail-guard-test.py

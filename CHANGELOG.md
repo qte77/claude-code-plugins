@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **commit-helper** 1.3.0: a hook that denies `git commit`, `git push` and `gh` calls carrying an email
+  address that is not a noreply one. With a normal address as git `user.email`, Claude can't commit until you
+  set a noreply address or `MAIL_GUARD=off`.
 - **workspace-setup** 1.13.0, **workspace-sandbox** 1.11.0: shared rule `agentic-ci`. CI jobs that run an
   agent are allowed with fixed controls (two jobs, a spend-limited key in a protected environment, pinned
   tools, tier 3 review), and sessions leave an agent-written PR alone until an AI tier 3 review has approved

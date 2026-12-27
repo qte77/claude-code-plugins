@@ -1,7 +1,7 @@
 {
   "name": "commit-helper",
-  "version": "1.2.3",
-  "description": "Generate conventional commit messages and pull requests with approval workflow",
+  "version": "1.3.0",
+  "description": "Generate conventional commit messages and pull requests with approval workflow; block private email addresses in git and gh calls",
   "author": { "name": "Claude Code Utils Contributors" },
   "keywords": ["commit", "conventional-commits", "git", "gpg", "pull-request"]
 }
