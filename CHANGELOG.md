@@ -24,9 +24,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **workspace-setup** 1.15.1, **workspace-sandbox** 1.13.1: shared rule `unattended-execution`, "Owner
-  questions". A message that leaves an owner item waiting ends in the question dialog, never in a question
-  written as prose, status-loop ticks included, and a timed-out question is asked again through the dialog.
-
+  questions". A message that leaves an owner item waiting ends in the question dialog, after its `Status:`
+  block, never in a question written as prose, periodic check-ins included; without a dialog tool, one
+  numbered list. A timed-out question is asked again through the dialog.
 - **python-dev** 2.1.11: the scaffolded `.github/dependabot.yaml` opens one grouped PR a month for Python
   packages instead of single PRs every week, and now covers GitHub Actions the same way. A repo that already
   has the file keeps it.
