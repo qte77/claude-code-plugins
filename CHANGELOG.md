@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **docs-governance** 1.6.7, **workspace-setup** 1.15.2, **workspace-sandbox** 1.13.2: the README template
+  is synced again with the qte77 canon, which added a Dependabot badge line for repos whose
+  `.github/dependabot.yml` configures version updates. `make check_sync` passes again.
 - **workspace-setup** 1.15.1, **workspace-sandbox** 1.13.1: shared rule `unattended-execution`, "Owner
   questions". A message that leaves an owner item waiting ends in the question dialog, after its `Status:`
   block, never in a question written as prose, periodic check-ins included; without a dialog tool, one
