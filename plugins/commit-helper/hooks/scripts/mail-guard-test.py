@@ -13,6 +13,7 @@ GUARD = Path(__file__).with_name("mail-guard.py")
 BAD = "jane" + "@" + "corp-mail.test.de"
 OK = "1+jane@users.noreply.github.com"
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR", "GIT_COMMITTER", "MAIL_GUARD"))}
+ENV |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}  # same result on every machine
 
 
 def git(repo, *args):
@@ -73,6 +74,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ("git push origin +stale", old, "deny"),
         ("git commit -m x", named, "deny"),
         ("git commit -m x", committer, "deny"),
+        ("git -c user.name=j commit -m x", named, "deny"),  # no name in the config
         ("git push --tags", tagged, "deny"),
         ("git push", tagged, "pass"),
         (f"cd {bad}\ngit commit -m x", good, "deny"),

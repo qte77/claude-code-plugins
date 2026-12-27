@@ -93,8 +93,10 @@ def reason(command: str, cwd: str) -> str:
                     return f"the file {os.path.basename(path)} contains a private email address"
     for part, directory in parts:
         if COMMIT.search(part):
-            if any(private(git(directory, "var", v)) for v in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT")):
-                return f"the git identity in {directory} is a private email address; set user.email to the noreply one"
+            # Without a configured name git var fails, but the command itself can supply one.
+            identity = ("-c", "user.name=x", "var")
+            if any(private(git(directory, *identity, v)) for v in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT")):
+                return f"the git identity in {directory} is a private email address; ask the user to change it"
         if PUSH.search(part):
             log = git(directory, "log", "--format=%x1e%h %ae %ce %B", *pushed(part, directory), "--not", "--remotes")
             for entry in log.split("\x1e"):

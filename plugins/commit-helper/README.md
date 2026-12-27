@@ -23,9 +23,12 @@ noreply address from your GitHub email settings, or switch the hook off in `sett
 { "env": { "MAIL_GUARD": "off" } }
 ```
 
-It needs `python3` and `git`, and never prints the address. It guards against accidents and does not see
-everything: not commits GitHub creates itself, addresses inside committed files, scripts and aliases that run
-git, or text the shell reads in (`$(cat f)`). Unpushed commits by others with their own address are denied too.
+It needs `python3` and `git`; without `python3` nothing is checked. It never prints the address. Any text
+shaped like an address counts, also one in an `ssh://user@host` URL or in a command chained to the push.
+
+It guards against accidents and does not see everything: not commits GitHub creates itself, addresses inside
+committed files, scripts and aliases that run git, or text the shell reads in (`$(cat f)`). Unpushed commits
+by others with their own address are denied too.
 
 ## Install
 
