@@ -37,9 +37,15 @@ Plan artifact, arc shape (phases A/B/C, owner sitting) and session setup live in
   Skips surface as `::warning::` and in the step summary, never a quiet green run. From
   `qte77/ai-agents-research` `AGENT_LEARNINGS.md` (lines 31-34), ai-agents-research#837.
 - **Owner questions:** before opening a question, complete every review and merge that is ready.
+  A message that leaves an owner item waiting (a decision, approval or blocker) ends in the question
+  dialog, after its `Status:` block if it has one: per item a short summary and what the owner is
+  asked to decide or do, never a question written as prose. This holds for periodic check-ins
+  (a `/loop` or recurring status prompt) too. Without a dialog tool, ask the same questions as one
+  numbered list in a single message. Question format:
+  [unattended-execution-arc.md](unattended-execution-arc.md) Phase B.
   No answer is never approval: after a timeout or dismissal the item stays open, whatever options or
-  advice the result carries. Note it in the plan, do other work, ask again when the owner next
-  writes.
+  advice the result carries. Note it in the plan, do other work, ask again through the dialog when
+  the owner next writes or at the next periodic check-in.
 - **Disk:** before an install or new worktree, check free space where it writes; under 2 GB, don't
   start, report it, and delete nothing this session did not create.
 
