@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `.github/workflows/contact-data.yaml`: CI fails when a new commit holds an email address or
+  phone number, in its author, message or added lines. Skipped:
+  `plugins/commit-helper/hooks/scripts/mail-guard-test.py`,
+  `plugins/docs-generator/scripts/writeup/citation-styles/`
 - **commit-helper** 1.3.0: a hook that denies `git commit`, `git push` and `gh` calls carrying an email
   address that is not a noreply one. With a normal address as git `user.email`, Claude can't commit until you
   set a noreply address or `MAIL_GUARD=off`.
