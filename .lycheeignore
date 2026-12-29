@@ -6,7 +6,9 @@
 
 # External pages valid for human readers but unreliable for the CI crawler —
 # statuses/timeouts not in the accept list: the FCC page returns an HTTP/2 error,
-# insta.rs intermittently returns 503, awwwards.com stalls until timeout.
+# insta.rs intermittently returns 503, awwwards.com stalls until timeout,
+# ucamco.com intermittently returns an HTTP/2 error.
 https://www\.fcc\.gov/engineering-technology/laboratory-division/general/equipment-authorization
 https://insta\.rs
 https://www\.awwwards\.com
+https://www\.ucamco\.com/en/gerber
