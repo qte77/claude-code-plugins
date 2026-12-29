@@ -5,7 +5,7 @@ Audit and maintain documentation hierarchy and agent governance files.
 ## Skills
 
 - **enforcing-doc-hierarchy** — Audit docs against authority chains, detect broken refs, duplicates, scope creep, and chain breaks
-- **maintaining-agents-md** — Keep AGENTS.md, CONTRIBUTING.md, AGENT_LEARNINGS.md, and AGENT_REQUESTS.md in sync with codebase
+- **maintaining-agents-md** — Keep AGENTS.md, CONTRIBUTING.md, and AGENT_LEARNINGS.md in sync with codebase
 
 ## Rules
 
@@ -20,7 +20,6 @@ loaded in every session.
 
 - `AGENTS.md` — agent behavioral rules and decision framework
 - `AGENT_LEARNINGS.md` — pattern discovery log (with promotion path)
-- `AGENT_REQUESTS.md` — escalations to humans
 - `CONTRIBUTING.md` — technical workflows, command reference, and the `## Documentation hierarchy` statement
 - `README.md` — value-first front door, derived verbatim from the [qte77 doc-structure canon](https://github.com/qte77/qte77/blob/main/docs/doc-structure.md) and kept in sync via `make check_sync`
 
