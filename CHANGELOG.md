@@ -82,6 +82,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **workspace-setup** 1.16.0, **workspace-sandbox** 1.14.0, **docs-governance** 1.7.0: `AGENT_REQUESTS.md` is no
+  longer deployed or shipped as a template. The `AGENTS.md` templates have an `Escalation` section instead: ask in
+  session, and use a GitHub Issue for what outlives it. Non-interactive agents never open issues themselves.
+  `maintaining-agents-md` no longer reads the file. Copies already in a project, and its `AGENTS.md`, are not
+  changed: move open requests to issues and update both by hand. This repo's own `AGENT_REQUESTS.md` is removed.
 - **cc-meta** 1.21.0: the SessionStart hook that copied a `MEMORY.md` template into the working directory
   outside git work trees, with its script and template. Claude Code keeps its own memory per
   project in another place. A `MEMORY.md` that the hook left behind can be deleted if nothing was added to it.
