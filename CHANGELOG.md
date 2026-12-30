@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `.github/workflows/check-marketplace-name.yaml`: CI fails when `.claude-plugin/marketplace.json`'s
+  `name` is not `qte77-claude-code-plugins`, or when a file other than `CHANGELOG.md` refers to a
+  plugin as `@qte77-claude-code-...` or `@qte77/claude-code-...` with any other name. A consumer's
+  `enabledPlugins` entry under another name installs nothing on a fresh machine
 - `.github/workflows/contact-data.yaml`: CI fails when a new commit holds an email address or
   phone number, in its author, message or added lines. Skipped:
   `plugins/commit-helper/hooks/scripts/mail-guard-test.py`,
