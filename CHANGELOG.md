@@ -93,6 +93,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **docs-generator** 1.0.13: the Makefile finds its plugin folder when make gets it as a relative path that
+  starts with a dash, such as `make -f -plug/Makefile writeup`. Before, `dirname` stopped with "invalid option",
+  the project folder was taken as the plugin folder, and `writeup` ran the project's own
+  `scripts/writeup/run-pandoc.sh` if it had one.
 - **python-dev** 2.1.13: the four scaffolded workflows pin their actions to commit SHAs (checkout v7.0.1,
   setup-uv v10.4.2) instead of the tags `v4` and `v5`. GitHub refuses to run workflows with tags in a repo
   that requires SHAs. Dependabot is set up to update these pins in this repo as well. Files that were deployed

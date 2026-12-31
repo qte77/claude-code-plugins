@@ -134,6 +134,21 @@ class PluginPath(PluginCase):
                 self.assertEqual(list(self.root.rglob("pwned")), [])
 
 
+    def test_relative_plugin_folder_with_a_leading_dash(self) -> None:
+        # make -f -plug/Makefile: dirname and cd must not read the folder as an option, and the project's own
+        # scripts/writeup/run-pandoc.sh must not stand in for the plugin's.
+        self.chapters("docs/topic")
+        shutil.copytree(PLUGIN, self.project / "-plug")
+        own = self.project / "scripts/writeup/run-pandoc.sh"
+        own.parent.mkdir(parents=True)
+        own.write_text("#!/bin/sh\ntouch project-script-ran\n")
+        done = self.make(pathlib.Path("-plug"), "writeup", "WRITEUP_DIR=docs/topic")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(list(self.root.rglob("project-script-ran")), [])
+        [call] = self.calls()
+        self.assertIn(f"--csl={self.project}/-plug/scripts/writeup/citation-styles/ieee.csl", call)
+
+
 class Writeup(PluginCase):
     def test_writeup_dir_with_a_space(self) -> None:
         self.chapters("docs/my topic")
