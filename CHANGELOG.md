@@ -97,6 +97,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **python-dev** 2.1.14: the README says that a repo with its own Dependabot config, under either
+  `.github/dependabot.yaml` or `.github/dependabot.yml`, keeps the workflow pins current only if that config
+  has a `github-actions` entry. The pin check in `.claude/scripts/setup-python-dev-test.sh` also finds actions
+  written as a quoted `"uses":` key or as a flow-style `- { uses: ... }` step, so a tag pin in either form
+  fails it.
 - **docs-generator** 1.0.13: the Makefile finds its plugin folder when make gets it as a relative path that
   starts with a dash, such as `make -f -plug/Makefile writeup`. Before, `dirname` stopped with "invalid option",
   the project folder was taken as the plugin folder, and `writeup` ran the project's own
