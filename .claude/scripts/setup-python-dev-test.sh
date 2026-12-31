@@ -21,7 +21,9 @@ project() {
   echo "$d"
 }
 run_hook() { (cd "$1" && bash "$script" > "$1/hook.out" 2>&1); }
-uses() { grep -rhE '^[ -]*uses:' "$1/.github/workflows"; }
+# A step's action as a plain or quoted key, also inside a flow mapping: `uses:`, `"uses":`,
+# `- { name: x, uses: ... }`. A flow-style step can't carry the version comment, so it always fails the check.
+uses() { grep -rhE '(^[ -]*|[{,] *)(uses|"uses"|'\''uses'\'') *:' "$1/.github/workflows"; }
 configs() { (cd "$1" && find . -name 'dependabot.y*ml' | sort | tr '\n' ' '); }
 
 d=$(project none python); run_hook "$d"; rc=$?

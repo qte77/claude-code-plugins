@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `.github/workflows/check-marketplace-name.yaml`: CI fails when `.claude-plugin/marketplace.json`'s
+  `name` is not `qte77-claude-code-plugins`, or when a file other than `CHANGELOG.md` refers to a
+  plugin as `@qte77-claude-code-...` or `@qte77/claude-code-...` with any other name. A consumer's
+  `enabledPlugins` entry under another name installs nothing on a fresh machine
 - `.github/workflows/contact-data.yaml`: CI fails when a new commit holds an email address or
   phone number, in its author, message or added lines. Skipped:
   `plugins/commit-helper/hooks/scripts/mail-guard-test.py`,
@@ -96,6 +100,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **workspace-setup** 1.16.1, **workspace-sandbox** 1.14.1: the status line handles a `context_window_size` of
   0 or less next to `current_usage`. Before, jq stopped with "divisor is zero" and every field read from the JSON came
   out empty; now the used share counts against the 200K default, as for a missing size.
+- **python-dev** 2.1.14: the README says that a repo with its own Dependabot config, under either
+  `.github/dependabot.yaml` or `.github/dependabot.yml`, keeps the workflow pins current only if that config
+  has a `github-actions` entry. The pin check in `.claude/scripts/setup-python-dev-test.sh` also finds actions
+  written as a quoted `"uses":` key or as a flow-style `- { uses: ... }` step, so a tag pin in either form
+  fails it.
+- **docs-generator** 1.0.13: the Makefile finds its plugin folder when make gets it as a relative path that
+  starts with a dash, such as `make -f -plug/Makefile writeup`. Before, `dirname` stopped with "invalid option",
+  the project folder was taken as the plugin folder, and `writeup` ran the project's own
+  `scripts/writeup/run-pandoc.sh` if it had one.
 - **python-dev** 2.1.13: the four scaffolded workflows pin their actions to commit SHAs (checkout v7.0.1,
   setup-uv v10.4.2) instead of the tags `v4` and `v5`. GitHub refuses to run workflows with tags in a repo
   that requires SHAs. Dependabot is set up to update these pins in this repo as well. Files that were deployed

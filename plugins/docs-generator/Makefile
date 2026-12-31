@@ -21,7 +21,7 @@ MAKEOVERRIDES := $(subst $$,$$$$,$(MAKEOVERRIDES))
 # the shell still reads `"`, `$` and backticks in them.
 sq = '$(subst ','\'',$(1))'
 # Through the shell, because make's own path functions split a path at a space.
-PLUGIN_ROOT := $(shell f=$(call sq,$(MAKEFILE_LIST)); cd "$$(dirname "$${f# }")" && pwd)/
+PLUGIN_ROOT := $(shell f=$(call sq,$(MAKEFILE_LIST)); cd -- "$$(dirname -- "$${f# }")" && pwd)/
 
 # -- pandoc / writeup --
 PANDOC_SCRIPT := $(PLUGIN_ROOT)scripts/writeup/run-pandoc.sh
