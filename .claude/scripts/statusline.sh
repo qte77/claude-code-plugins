@@ -82,7 +82,7 @@ IFS=$'\t' read -r cwd agent model version cost duration lines_added lines_remove
     (((.context_window.total_input_tokens // 0) / 1000 | floor | tostring) + "k"),
     (((.context_window.total_output_tokens // 0) / 1000 | floor | tostring) + "k"),
     (if .context_window.current_usage.input_tokens then
-        (.context_window.context_window_size // 200000) as $win |
+        (.context_window.context_window_size // 200000 | if . > 0 then . else 200000 end) as $win |
         (.context_window.current_usage.input_tokens // 0) as $in |
         (.context_window.current_usage.cache_creation_input_tokens // 0) as $cc |
         (.context_window.current_usage.cache_read_input_tokens // 0) as $cr |

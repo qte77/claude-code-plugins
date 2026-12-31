@@ -93,6 +93,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **workspace-setup** 1.16.1, **workspace-sandbox** 1.14.1: the status line handles a `context_window_size` of
+  0 next to `current_usage`. Before, jq stopped with "divisor is zero" and every field of the status line came
+  out empty; now the used share counts against the 200K default, as for a missing size.
 - **python-dev** 2.1.13: the four scaffolded workflows pin their actions to commit SHAs (checkout v7.0.1,
   setup-uv v10.4.2) instead of the tags `v4` and `v5`. GitHub refuses to run workflows with tags in a repo
   that requires SHAs. Dependabot is set up to update these pins in this repo as well. Files that were deployed
