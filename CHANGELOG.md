@@ -97,6 +97,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **workspace-setup** 1.16.1, **workspace-sandbox** 1.14.1: the status line handles a `context_window_size` of
+  0 or less next to `current_usage`. Before, jq stopped with "divisor is zero" and every field read from the JSON came
+  out empty; now the used share counts against the 200K default, as for a missing size.
 - **python-dev** 2.1.14: the README says that a repo with its own Dependabot config, under either
   `.github/dependabot.yaml` or `.github/dependabot.yml`, keeps the workflow pins current only if that config
   has a `github-actions` entry. The pin check in `.claude/scripts/setup-python-dev-test.sh` also finds actions

@@ -73,6 +73,15 @@ has "fields after a spaced value are not shifted" "$out" "model:model-x"
 out=$(sample_with '.model.id = "a\u001b[31mb"' | render)
 hasnt "control characters inside a value are scrubbed" "$out" $'a\e[31mb'
 
+# A zero context_window_size next to current_usage must not stop jq (divide by zero), which would blank every field read from the JSON
+err="$work/zero-window.err"
+out=$(sample_with '.context_window.context_window_size = 0 | .model.id = "model-z"' | render 2> "$err")
+has "a zero window size counts against the 200K default" "$out" "ctx:32% used·compact@84%"
+has "a zero window size keeps the other fields" "$out" "model:model-z"
+has "a zero window size writes nothing to stderr" "[$(cat "$err")]" "[]"
+out=$(sample_with '.context_window.context_window_size = -5' | render)
+has "a negative window size counts against the 200K default" "$out" "ctx:32% used·compact@84%"
+
 # World clock: unchanged behaviour (env var, then the ~/.claude/world-clock file)
 out=$(CC_WORLD_CLOCK="UTC=Z,Not/AZone" render < "$sample")
 has "world clock renders a labelled zone" "$out" "clocks: Z:"
