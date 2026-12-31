@@ -93,6 +93,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **python-dev** 2.1.14: the README says that a repo with its own Dependabot config, under either
+  `.github/dependabot.yaml` or `.github/dependabot.yml`, keeps the workflow pins current only if that config
+  has a `github-actions` entry. The pin check in `.claude/scripts/setup-python-dev-test.sh` also finds actions
+  written as a quoted `"uses":` key or as a flow-style `- { uses: ... }` step, so a tag pin in either form
+  fails it.
 - **python-dev** 2.1.13: the four scaffolded workflows pin their actions to commit SHAs (checkout v7.0.1,
   setup-uv v10.4.2) instead of the tags `v4` and `v5`. GitHub refuses to run workflows with tags in a repo
   that requires SHAs. Dependabot is set up to update these pins in this repo as well. Files that were deployed

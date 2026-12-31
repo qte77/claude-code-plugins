@@ -21,7 +21,8 @@ project() {
   echo "$d"
 }
 run_hook() { (cd "$1" && bash "$script" > "$1/hook.out" 2>&1); }
-uses() { grep -rhE '^[ -]*uses:' "$1/.github/workflows"; }
+# A step's action as a plain key, a quoted key or a flow-style step: `uses:`, `"uses":`, `- { uses: ... }`.
+uses() { grep -rhE '^[ -]*(\{ *)?(uses|"uses"|'\''uses'\'') *:' "$1/.github/workflows"; }
 configs() { (cd "$1" && find . -name 'dependabot.y*ml' | sort | tr '\n' ' '); }
 
 d=$(project none python); run_hook "$d"; rc=$?
