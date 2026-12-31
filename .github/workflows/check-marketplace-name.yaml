@@ -1,0 +1,55 @@
+name: Check Marketplace Name
+
+# Consumer repos copied an older marketplace name into their settings, and on a fresh machine
+# Claude Code then installed none of those plugins. Fail the PR when the manifest name changes,
+# or when a file here refers to the marketplace by any other name.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  marketplace-name:
+    name: marketplace.json name + plugin@marketplace references
+    runs-on: ubuntu-latest
+    env:
+      EXPECTED: qte77-claude-code-plugins
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: marketplace.json name is unchanged
+        run: |
+          # Newlines are replaced so a crafted name cannot start a second workflow command line.
+          name=$(jq -r '.name | tostring | gsub("[\r\n]"; " ")' .claude-plugin/marketplace.json)
+          if [ "$name" != "$EXPECTED" ]; then
+            echo "::error file=.claude-plugin/marketplace.json::name is '$name', expected '$EXPECTED'. Renaming it breaks every consumer's enabledPlugins entries."
+            exit 1
+          fi
+          echo "marketplace.json name: $name"
+      - name: every plugin@qte77 reference uses that name
+        run: |
+          # CHANGELOG.md keeps the old names as history.
+          # One match per output line (-o), so a good and a bad reference on one line are judged apart.
+          # git grep exits 1 when nothing matches. The tree always has references, so 1 is an error too.
+          rc=0
+          refs=$(git grep -n -o -E '@qte77[-/]claude-code[A-Za-z0-9/_-]*' -- . ':!CHANGELOG.md') || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::git grep exited $rc (1 means no plugin@qte77 reference was found at all)"
+            exit 1
+          fi
+          rc=0
+          bad=$(printf '%s\n' "$refs" | grep -v -E ":@${EXPECTED}$") || rc=$?
+          if [ "$rc" -gt 1 ]; then
+            echo "::error::grep exited $rc"
+            exit 1
+          fi
+          if [ -n "$bad" ]; then
+            printf '%s\n' "$bad"
+            echo "::error::plugin references above do not use @$EXPECTED"
+            exit 1
+          fi
+          echo "all plugin@qte77 references use @$EXPECTED"
