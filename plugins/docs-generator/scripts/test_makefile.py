@@ -133,7 +133,6 @@ class PluginPath(PluginCase):
                 self.assertIn("Usage", done.stdout)
                 self.assertEqual(list(self.root.rglob("pwned")), [])
 
-
     def test_relative_plugin_folder_with_a_leading_dash(self) -> None:
         # make -f -plug/Makefile: dirname and cd must not read the folder as an option, and the project's own
         # scripts/writeup/run-pandoc.sh must not stand in for the plugin's.
